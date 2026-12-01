@@ -22,6 +22,11 @@ import { isRateLimited } from './cooldownValidation'
 import { recordRejection } from './rejectionStats'
 import { noteClientPosition } from './reportedPositionStore'
 import { LIGHTNING_RESPAWN_DURATION_SEC, DROWN_RESPAWN_DURATION_SEC } from '../shared/constants'
+import { WATER_SURFACE } from '../shared/waterLook'
+import {
+  resolveServerInitiatedGroundTarget,
+  shouldTriggerWaterRespawn,
+} from './flagGroundReport'
 import {
   flagEntity, setFlagEntity, countdownEntity,
   holdTimeEntities, knownPlayers, playerNames,
@@ -839,9 +844,22 @@ export function flagServerSystem(dt: number): void {
     }
   }
 
-  // Water respawn (with delay)
-  const WATER_RESPAWN_Y = 49.58
-  if (flag.state === FlagState.Dropped && currentAnchorY <= WATER_RESPAWN_Y && !waterRespawnActive) {
+  // Water respawn (with delay). The gravity stub is itself just below the
+  // water line, so a mid-fall crossing of baseY is not enough — wait until
+  // a land report has settled the target, or the stub fall has completed.
+  const stubTargetY = Math.max(FLAG_MIN_Y, SCENE_FLOOR_Y)
+  const waterSurfaceY = WATER_SURFACE.baseY
+  if (
+    flag.state === FlagState.Dropped &&
+    !waterRespawnActive &&
+    shouldTriggerWaterRespawn({
+      currentAnchorY,
+      waterSurfaceY,
+      fallActive: flagFallInfo.active,
+      targetY: flagFallInfo.active ? flagFallInfo.targetY : flagGravityTargetY,
+      stubTargetY,
+    })
+  ) {
     waterRespawnActive = true
     waterRespawnTimer = WATER_RESPAWN_DELAY
     // Lower the target to the invisible collider floor so the fall (or at-rest
@@ -1040,14 +1058,14 @@ export function registerFlagHandlers(): void {
         newTarget = Math.min(FLAG_MAX_Y, dropBaselineY + 5, Math.max(FLAG_MIN_Y, data.y + 0.5))
       } else {
         // Server-initiated drop (carrier disconnect, stale carrier, lightning) or a
-        // restart-restored dropped flag: no dropper to trust — but these drops also
-        // have no carrier ground samples, so the flag can be left hanging at the
-        // vanished carrier's mid-air Y. Accept LOWER-only reports from ANY client so
-        // an honest raycast can settle it to real ground. Raising is never allowed,
-        // so the worst a hostile client gets is sinking the flag to FLAG_MIN_Y —
-        // below the water line, i.e. a water respawn back to base. Mild, bounded,
-        // and better than a flag hanging unreachable for the rest of the round.
-        // Budgeted per drop so spammed ε-lower reports can't flood the handler.
+        // restart-restored dropped flag: no dropper to trust. The fall starts toward
+        // a stub at FLAG_MIN_Y, which sits just below the water line, so "lower only
+        // vs the stub" used to reject every honest land report and then drown the
+        // flag. Honest reports may replace the stub with real ground, as long as
+        // they do not raise the flag above the drop baseline. Hits at or below the
+        // water surface stay on the stub so the water-respawn path still runs.
+        // After the stub is replaced, further reports may only lower the target.
+        // Budgeted per drop so spammed reports can't flood the handler.
         if (groundLowerReportsLeft <= 0) {
           // Anomalous: the budget exists to stop report spam, so exhausting it means someone is
           // spamming. Log immediately.
@@ -1055,13 +1073,21 @@ export function registerFlagHandlers(): void {
           recordRejection(rejectionCounts, 'reportGroundY:budget-exhausted')
           return
         }
-        newTarget = Math.max(FLAG_MIN_Y, data.y + 0.5)
-        if (newTarget >= flagGravityTargetY) {
+        const decision = resolveServerInitiatedGroundTarget({
+          reportedY: data.y,
+          dropBaselineY,
+          currentTargetY: flagGravityTargetY,
+          stubTargetY: Math.max(FLAG_MIN_Y, SCENE_FLOOR_Y),
+          minY: FLAG_MIN_Y,
+          waterSurfaceY: WATER_SURFACE.baseY,
+        })
+        if (!decision.accept) {
           // Routine: lower-only path, and this report did not improve on the current target.
           recordRejection(rejectionCounts, 'reportGroundY:no-improvement')
           return
         }
         groundLowerReportsLeft--
+        newTarget = decision.newTarget
       }
       flagGravityTargetY = newTarget
       lowerFallTarget(newTarget, 'reportGroundY')
