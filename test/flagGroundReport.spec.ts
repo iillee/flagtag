@@ -1,8 +1,12 @@
 import {
   resolveServerInitiatedGroundTarget,
   shouldTriggerWaterRespawn,
+  shouldAcceptObserverGroundReport,
+  isUsableFlagDropPosition,
+  pickFlagDropPosition,
   FLAG_GROUND_REPORT_PADDING,
 } from '../src/server/flagGroundReport'
+import { INTERIOR_CENTER } from '../src/shared/interiorGeometry'
 
 /** Production numbers from serverState / waterLook, pinned so a drift is caught. */
 const FLAG_MIN_Y = 49.5
@@ -164,6 +168,125 @@ describe('water respawn trigger', () => {
         fallActive: false,
         targetY: STUB_TARGET_Y,
       })).toBe(true)
+    })
+  })
+
+  describe('when the flag is sitting on the dungeon floor, well below the water line', () => {
+    it('should not treat the interior as a water landing', () => {
+      expect(shouldTriggerWaterRespawn({
+        ...base,
+        currentAnchorY: INTERIOR_CENTER.y,
+        fallActive: false,
+        targetY: INTERIOR_CENTER.y,
+        dropX: INTERIOR_CENTER.x,
+        dropZ: INTERIOR_CENTER.z,
+      })).toBe(false)
+    })
+  })
+})
+
+describe('carrier leave / disconnect drop position', () => {
+  const lastValidLand = { x: 372, y: 62, z: 350 }
+
+  describe('when the live avatar transform has already gone to the origin as they leave', () => {
+    let chosen: ReturnType<typeof pickFlagDropPosition>
+
+    beforeEach(() => {
+      chosen = pickFlagDropPosition([
+        { x: 0, y: 0, z: 0 },
+        lastValidLand,
+        { x: 10, y: -500, z: 10 },
+      ])
+    })
+
+    it('should drop at the last valid in-scene land position, not at Y=0', () => {
+      expect(chosen).toEqual(lastValidLand)
+    })
+  })
+
+  describe('when the live position has fallen through the outdoor world', () => {
+    it('should ignore that point and keep the last in-scene land position', () => {
+      expect(pickFlagDropPosition([
+        { x: 400, y: 0, z: 400 },
+        lastValidLand,
+      ])).toEqual(lastValidLand)
+    })
+
+    it('should reject the fallen-through outdoor point on its own', () => {
+      expect(isUsableFlagDropPosition(400, 0, 400)).toBe(false)
+    })
+  })
+
+  describe('when the carrier was standing in the dungeon', () => {
+    it('should accept the dungeon floor as a usable drop point', () => {
+      expect(isUsableFlagDropPosition(INTERIOR_CENTER.x, INTERIOR_CENTER.y, INTERIOR_CENTER.z)).toBe(true)
+    })
+
+    it('should pick the dungeon position over an unusable live transform', () => {
+      expect(pickFlagDropPosition([
+        { x: 0, y: 0, z: 0 },
+        { x: INTERIOR_CENTER.x, y: INTERIOR_CENTER.y, z: INTERIOR_CENTER.z },
+      ])).toEqual({
+        x: INTERIOR_CENTER.x,
+        y: INTERIOR_CENTER.y,
+        z: INTERIOR_CENTER.z,
+      })
+    })
+  })
+
+  describe('when no candidate is a usable in-scene position', () => {
+    it('should return null so the flag goes back to base instead of blinking in water', () => {
+      expect(pickFlagDropPosition([
+        { x: 0, y: 0, z: 0 },
+        { x: 400, y: -20, z: 400 },
+        null,
+      ])).toBeNull()
+    })
+  })
+
+  describe('when the last valid spot is actually in the moat', () => {
+    const moat = { x: 200, y: 49.2, z: 200 }
+
+    it('should still accept that position so the normal water reset can run', () => {
+      expect(isUsableFlagDropPosition(moat.x, moat.y, moat.z)).toBe(true)
+      expect(pickFlagDropPosition([moat])).toEqual(moat)
+    })
+  })
+})
+
+describe('scare / forced-drop observer ground reports', () => {
+  const stubCurrent = {
+    currentTargetY: STUB_TARGET_Y,
+    stubTargetY: STUB_TARGET_Y,
+    minY: FLAG_MIN_Y,
+    waterSurfaceY: WATER_SURFACE_Y,
+  }
+
+  describe('when a scare drop recorded the victim as the dropper and an observer reports land', () => {
+    it('should allow the observer to settle the stub so the flag does not drown waiting on the dying player', () => {
+      expect(shouldAcceptObserverGroundReport({
+        currentTargetY: STUB_TARGET_Y,
+        stubTargetY: STUB_TARGET_Y,
+      })).toBe(true)
+    })
+
+    it('should accept that land report as a server-initiated settlement', () => {
+      const decision = resolveServerInitiatedGroundTarget({
+        ...stubCurrent,
+        reportedY: 61.2,
+        dropBaselineY: 62,
+      })
+      expect(decision.accept).toBe(true)
+      expect(decision.accept && decision.newTarget).toBe(61.2 + FLAG_GROUND_REPORT_PADDING)
+    })
+  })
+
+  describe('when the stub has already been replaced with real ground', () => {
+    it('should not let a later observer raise the flag', () => {
+      expect(shouldAcceptObserverGroundReport({
+        currentTargetY: 62,
+        stubTargetY: STUB_TARGET_Y,
+      })).toBe(false)
     })
   })
 })

@@ -26,13 +26,16 @@ import { WATER_SURFACE } from '../shared/waterLook'
 import {
   resolveServerInitiatedGroundTarget,
   shouldTriggerWaterRespawn,
+  shouldAcceptObserverGroundReport,
+  isUsableFlagDropPosition,
+  pickFlagDropPosition,
 } from './flagGroundReport'
 import {
   flagEntity, setFlagEntity, countdownEntity,
   holdTimeEntities, knownPlayers, playerNames,
   currentScoreRoundId,
   lastStealTime, lightningStruckAt, deathPenaltyCooldowns, rejectionCounts,
-  PICKUP_RADIUS, PROXIMITY_STEAL_RADIUS, PROXIMITY_STEAL_VERTICAL_MAX, STEAL_IMMUNITY_MS, HOLD_TIME_SYNC_INTERVAL,
+  PICKUP_RADIUS, isWithinServerPickupRange, PROXIMITY_STEAL_RADIUS, PROXIMITY_STEAL_VERTICAL_MAX, STEAL_IMMUNITY_MS, HOLD_TIME_SYNC_INTERVAL,
   FLAG_GRAVITY, FLAG_MIN_Y, FLAG_MAX_Y, SCENE_FLOOR_Y, CARRIER_Y_WINDOW_SEC, CARRIER_NO_POSITION_TIMEOUT_MS,
   getPlayerPosition, getActivePlayerAddresses
 } from './serverState'
@@ -175,6 +178,56 @@ export function resetGravityState(): void {
  */
 export function clearLastDropper(): void {
   lastDropperId = ''
+}
+
+function placeFlagAtBase(reason: string): void {
+  const spawn = getRandomSpawnPoint()
+  console.log('[Server] 🚩 Flag returning to base —', reason, 'at', spawn.x, spawn.y, spawn.z)
+  const fm = Flag.getMutable(flagEntity)
+  fm.state = FlagState.AtBase
+  fm.carrierPlayerId = ''
+  fm.baseX = spawn.x
+  fm.baseY = spawn.y
+  fm.baseZ = spawn.z
+  fm.dropAnchorX = spawn.x
+  fm.dropAnchorY = spawn.y
+  fm.dropAnchorZ = spawn.z
+  const t = Transform.getMutable(flagEntity)
+  t.position = Vector3.create(spawn.x, spawn.y, spawn.z)
+  waterRespawnActive = false
+  waterRespawnTimer = 0
+  lastDropperId = ''
+  resetGravityState()
+}
+
+/**
+ * Drop the flag at the first usable candidate (live pos, last known in-scene
+ * land, flag transform). If none is usable — typical when a leaving avatar's
+ * Transform has already gone to the origin — return the flag to base instead
+ * of blinking it as a water landing at Y=0.
+ * Returns 'dropped' or 'returned-to-base'.
+ */
+function dropFlagAtUsablePosition(
+  candidates: Array<{ x: number; y: number; z: number } | null | undefined>,
+  trustedDropperId: string
+): 'dropped' | 'returned-to-base' {
+  const chosen = pickFlagDropPosition(candidates, SCENE_FLOOR_Y)
+  if (!chosen) {
+    placeFlagAtBase('no usable drop position')
+    return 'returned-to-base'
+  }
+  const dropPos = Vector3.create(chosen.x, chosen.y + 0.5, chosen.z)
+  const mutable = Flag.getMutable(flagEntity)
+  mutable.state = FlagState.Dropped
+  mutable.carrierPlayerId = ''
+  mutable.dropAnchorX = dropPos.x
+  mutable.dropAnchorY = dropPos.y
+  mutable.dropAnchorZ = dropPos.z
+  const t = Transform.getMutable(flagEntity)
+  t.position = dropPos
+  lastDropperId = trustedDropperId
+  computeGravityTarget(dropPos.x, dropPos.y, dropPos.z)
+  return 'dropped'
 }
 
 // ── Hold-time helpers ──
@@ -496,7 +549,7 @@ export function handlePickup(playerId: string): void {
   }
   const flagPos = authoritativeFlagPos(flag)
   const dist = Vector3.distance(playerPos, flagPos)
-  if (dist > PICKUP_RADIUS) {
+  if (!isWithinServerPickupRange(dist)) {
     // The pickup-side "movement the server does not accept": the client believed it was
     // at the flag; the server's view disagrees by more than PICKUP_RADIUS. Counted AND
     // logged — the log's payload (both positions) is the position-desync diagnostic the
@@ -539,28 +592,21 @@ export function handleDrop(playerId: string, forced: boolean = false): boolean {
   flushHoldTimeAccum()
 
   const playerPos = getPlayerPosition(playerId)
-  let dropPos: Vector3
-  if (playerPos) {
-    dropPos = Vector3.add(playerPos, Vector3.create(0, 0.5, 0))
-  } else if (lastKnownCarrierPos) {
-    dropPos = Vector3.add(lastKnownCarrierPos, Vector3.create(0, 0.5, 0))
+  if (!playerPos && lastKnownCarrierPos) {
     console.log('[Server] ⚠️ handleDrop: no live position for', playerId.slice(0, 8), '— using last known carrier pos')
-  } else {
-    dropPos = Transform.get(flagEntity).position
   }
-
-  const mutable = Flag.getMutable(flagEntity)
-  mutable.state = FlagState.Dropped
-  mutable.carrierPlayerId = ''
-  mutable.dropAnchorX = dropPos.x
-  mutable.dropAnchorY = dropPos.y
-  mutable.dropAnchorZ = dropPos.z
-
-  const t = Transform.getMutable(flagEntity)
-  t.position = dropPos
-
-  lastDropperId = playerId
-  computeGravityTarget(dropPos.x, dropPos.y, dropPos.z)
+  const outcome = dropFlagAtUsablePosition(
+    [playerPos, lastKnownCarrierPos, Transform.get(flagEntity).position],
+    playerId
+  )
+  if (outcome === 'returned-to-base') {
+    room.send('dropSound', { t: 0 })
+    if (forced) {
+      const spawn = Flag.getOrNull(flagEntity)
+      if (spawn) room.send('dropForced', { playerId, x: spawn.baseX, y: spawn.baseY, z: spawn.baseZ })
+    }
+    return true
+  }
 
   room.send('dropSound', { t: 0 })
   // Fast-path WS message for combat-forced drops so clients don't wait for CRDT.
@@ -569,7 +615,10 @@ export function handleDrop(playerId: string, forced: boolean = false): boolean {
   // the CRDT Transform update propagated — the split-second delay playtesters
   // reported).
   if (forced) {
-    room.send('dropForced', { playerId, x: dropPos.x, y: dropPos.y, z: dropPos.z })
+    const dropped = Flag.getOrNull(flagEntity)
+    if (dropped) {
+      room.send('dropForced', { playerId, x: dropped.dropAnchorX, y: dropped.dropAnchorY, z: dropped.dropAnchorZ })
+    }
   }
   return true
 }
@@ -781,7 +830,7 @@ export function flagServerSystem(dt: number): void {
   if (flag.state === FlagState.Carried && flag.carrierPlayerId) {
     const nowMs = Date.now()
     const carrierPos = getPlayerPosition(flag.carrierPlayerId)
-    if (carrierPos) {
+    if (carrierPos && isUsableFlagDropPosition(carrierPos.x, carrierPos.y, carrierPos.z, SCENE_FLOOR_Y)) {
       lastCarrierPositionMs = nowMs
       lastKnownCarrierPos = Vector3.create(carrierPos.x, carrierPos.y, carrierPos.z)
 
@@ -796,19 +845,14 @@ export function flagServerSystem(dt: number): void {
     if (lastCarrierPositionMs > 0 && (nowMs - lastCarrierPositionMs) > CARRIER_NO_POSITION_TIMEOUT_MS) {
       console.log('[Server] ⚠️ STALE CARRIER DETECTED:', flag.carrierPlayerId.slice(0, 8), '- no position data for', Math.round((nowMs - lastCarrierPositionMs) / 1000) + 's — force-dropping flag')
       flushHoldTimeAccum()
-      const dropPos = lastKnownCarrierPos
-        ? Vector3.create(lastKnownCarrierPos.x, lastKnownCarrierPos.y + 0.5, lastKnownCarrierPos.z)
-        : Transform.get(flagEntity).position
-      const mutable = Flag.getMutable(flagEntity)
-      mutable.state = FlagState.Dropped
-      mutable.carrierPlayerId = ''
-      mutable.dropAnchorX = dropPos.x
-      mutable.dropAnchorY = dropPos.y
-      mutable.dropAnchorZ = dropPos.z
-      lastDropperId = ''
+      const staleKnown = lastKnownCarrierPos
+      const staleFlagPos = Transform.get(flagEntity).position
       resetCarrierTracking()
-      computeGravityTarget(dropPos.x, dropPos.y, dropPos.z)
-      room.send('dropSound', { t: 0 })
+      const staleOutcome = dropFlagAtUsablePosition(
+        [staleKnown, staleFlagPos],
+        ''
+      )
+      if (staleOutcome === 'dropped') room.send('dropSound', { t: 0 })
     }
   } else {
     resetCarrierTracking()
@@ -858,6 +902,8 @@ export function flagServerSystem(dt: number): void {
       fallActive: flagFallInfo.active,
       targetY: flagFallInfo.active ? flagFallInfo.targetY : flagGravityTargetY,
       stubTargetY,
+      dropX: flagFallInfo.active ? flagFallInfo.startX : flag.dropAnchorX,
+      dropZ: flagFallInfo.active ? flagFallInfo.startZ : flag.dropAnchorZ,
     })
   ) {
     waterRespawnActive = true
@@ -935,19 +981,14 @@ export function flagServerSystem(dt: number): void {
     if (!carrierConnected) {
       console.log('[Server] ⚠️ Carrier', carrierLower.slice(0, 8), 'disconnected (PlayerIdentityData gone) — dropping flag')
       flushHoldTimeAccum()
-      const dropPos = lastKnownCarrierPos
-        ? Vector3.create(lastKnownCarrierPos.x, lastKnownCarrierPos.y + 0.5, lastKnownCarrierPos.z)
-        : Transform.get(flagEntity).position
-      const mutable = Flag.getMutable(flagEntity)
-      mutable.state = FlagState.Dropped
-      mutable.carrierPlayerId = ''
-      mutable.dropAnchorX = dropPos.x
-      mutable.dropAnchorY = dropPos.y
-      mutable.dropAnchorZ = dropPos.z
-      lastDropperId = ''
+      const leaveKnown = lastKnownCarrierPos
+      const leaveFlagPos = Transform.get(flagEntity).position
       resetCarrierTracking()
-      computeGravityTarget(dropPos.x, dropPos.y, dropPos.z)
-      room.send('dropSound', { t: 0 })
+      const leaveOutcome = dropFlagAtUsablePosition(
+        [leaveKnown, leaveFlagPos],
+        ''
+      )
+      if (leaveOutcome === 'dropped') room.send('dropSound', { t: 0 })
     }
   }
 }
@@ -1028,17 +1069,10 @@ export function registerFlagHandlers(): void {
       }
 
       let newTarget: number
-      if (lastDropperId) {
-        // Dropper-authoritative path: only the recorded dropper's report is trusted,
-        // and only ONCE per drop — the legit flow sends a single raycast result, and
-        // repeat reports would otherwise retry the raise cap.
-        if (from !== lastDropperId) {
-          // Routine and the interesting one in aggregate: N-1 observers are refused per drop, so a
-          // count far above the player count means clients are retrying. Its ABSENCE alongside a
-          // missing accept is the flag-stranding signature (see docs/KNOWN_BUGS.md).
-          recordRejection(rejectionCounts, 'reportGroundY:not-dropper')
-          return
-        }
+      if (lastDropperId && from === lastDropperId) {
+        // Dropper-authoritative path: only the recorded dropper's report is trusted
+        // for raises, and only ONCE per drop — the legit flow sends a single raycast
+        // result, and repeat reports would otherwise retry the raise cap.
         if (groundReportUsed) {
           recordRejection(rejectionCounts, 'reportGroundY:already-used')
           return
@@ -1058,14 +1092,27 @@ export function registerFlagHandlers(): void {
         newTarget = Math.min(FLAG_MAX_Y, dropBaselineY + 5, Math.max(FLAG_MIN_Y, data.y + 0.5))
       } else {
         // Server-initiated drop (carrier disconnect, stale carrier, lightning) or a
-        // restart-restored dropped flag: no dropper to trust. The fall starts toward
-        // a stub at FLAG_MIN_Y, which sits just below the water line, so "lower only
-        // vs the stub" used to reject every honest land report and then drown the
-        // flag. Honest reports may replace the stub with real ground, as long as
-        // they do not raise the flag above the drop baseline. Hits at or below the
-        // water surface stay on the stub so the water-respawn path still runs.
-        // After the stub is replaced, further reports may only lower the target.
-        // Budgeted per drop so spammed reports can't flood the handler.
+        // restart-restored dropped flag: no dropper to trust. Also used when an
+        // observer reports land during a scare / combat-forced / voluntary drop
+        // whose recorded dropper has not yet settled the gravity stub (the victim
+        // is often mid death-teleport and never sends reportGroundY).
+        // The fall starts toward a stub at FLAG_MIN_Y, which sits just below the
+        // water line, so "lower only vs the stub" used to reject every honest land
+        // report and then drown the flag. Honest reports may replace the stub with
+        // real ground, as long as they do not raise the flag above the drop
+        // baseline. Hits at or below the water surface stay on the stub so the
+        // water-respawn path still runs. After the stub is replaced, further
+        // reports may only lower the target. Budgeted per drop so spammed reports
+        // can't flood the handler.
+        if (lastDropperId && from !== lastDropperId) {
+          if (!shouldAcceptObserverGroundReport({
+            currentTargetY: flagGravityTargetY,
+            stubTargetY: Math.max(FLAG_MIN_Y, SCENE_FLOOR_Y),
+          })) {
+            recordRejection(rejectionCounts, 'reportGroundY:not-dropper')
+            return
+          }
+        }
         if (groundLowerReportsLeft <= 0) {
           // Anomalous: the budget exists to stop report spam, so exhausting it means someone is
           // spamming. Log immediately.

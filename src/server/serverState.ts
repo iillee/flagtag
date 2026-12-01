@@ -90,7 +90,9 @@ export const roundParticipants = new Set<string>()
 
 // ── Constants ──
 
-export const PICKUP_RADIUS = 4.5
+// Client auto-pickup / prompt radius stays 4.5 m (`AUTO_PICKUP_RADIUS` in flagSystem.ts).
+// This is the server acceptance radius, with 0.25 m slack for position lag.
+export { PICKUP_RADIUS, isWithinServerPickupRange } from './pickupRadius'
 export { PROXIMITY_STEAL_RADIUS, PROXIMITY_STEAL_VERTICAL_MAX, STEAL_IMMUNITY_MS } from '../shared/constants'
 export const HOLD_TIME_SYNC_INTERVAL = 2.0 // seconds between CRDT hold-time writes (was 0.5)
 export const SPLASH_DURATION_MS = 3000
