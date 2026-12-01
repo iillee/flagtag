@@ -1,4 +1,5 @@
 import { engine, AudioSource } from '@dcl/sdk/ecs'
+import { DEFAULT_MUSIC_SRC } from '../shared/music'
 
 /**
  * Background music entity. Exported so other systems (e.g. boomboxSystem)
@@ -21,7 +22,7 @@ export const musicEntity = engine.PlayerEntity
  *   the track never starts before the mute applies (desktop default). The
  *   caller must also clear the equipped tape (boomboxState) to keep the UI in sync.
  */
-export function setupMusic(startMuted = false, clipUrl = 'assets/sounds/SpriteSprint_Loop.mp3') {
+export function setupMusic(startMuted = false, clipUrl = DEFAULT_MUSIC_SRC) {
   AudioSource.createOrReplace(musicEntity, {
     audioClipUrl: clipUrl,
     playing: !startMuted,
