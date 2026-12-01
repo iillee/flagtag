@@ -23,6 +23,7 @@ import { Flag, FlagState } from '../shared/components'
 import { getPlayer } from '@dcl/sdk/players'
 import { INTERIOR_COIN_LOCATIONS } from '../shared/coinLocations'
 import {
+  DUNGEON_DOOR_POS,
   INTERIOR_CENTER,
   INTERIOR_ROTATION_DEG,
   rotateAroundInteriorCenter,
@@ -31,7 +32,7 @@ import {
 // ── Config ──
 
 /** Position of the entry door in the world (the wooden door entity 708) */
-const ENTRY_DOOR_POS = Vector3.create(352.56, 50.26, 353.49)
+const ENTRY_DOOR_POS = Vector3.create(DUNGEON_DOOR_POS.x, DUNGEON_DOOR_POS.y, DUNGEON_DOOR_POS.z)
 const ENTRY_DOOR_INTERACT_DIST = 6
 
 /** Interior room center — dedicated interior level at Y=0, with plenty of room for many interiors */

@@ -3,7 +3,7 @@
  * 
  * Coin pickup system — players collect coins scattered around the map.
  * Coins are multiplayer-synced: when one player picks up a coin, it disappears for everyone
- * and respawns after COIN_RESPAWN_SEC seconds.
+ * and respawns on the shared COIN_RESPAWN_INTERVAL_SEC queue.
  * 
  * Per-player coin balances are persisted server-side via Storage.
  * Coins are also awarded at end of each flag tag round based on hold-time placement.
@@ -14,8 +14,12 @@ export { coinIdFromPosition } from './coinIds'
 
 // ── Constants ──
 
-/** Seconds between each random coin respawn (one empty spot refills per tick) */
-export const COIN_RESPAWN_INTERVAL_SEC = 30
+/**
+ * Seconds between each random coin respawn (one empty spot refills per tick).
+ * 10s refills a cleared ~30-coin map in about five minutes. 30s left a busy
+ * playtest looking empty for most of a round.
+ */
+export const COIN_RESPAWN_INTERVAL_SEC = 10
 
 /** Radius in meters for coin pickup detection (server-side) */
 export const COIN_PICKUP_RADIUS = 2.5

@@ -1,4 +1,9 @@
 import {
+  DUNGEON_DOOR_POS,
+  INTERIOR_CENTER,
+  rotateAroundInteriorCenter
+} from '../src/shared/interiorGeometry'
+import {
   SCENE_POS_MAX_X,
   SCENE_POS_MAX_Y,
   REPORTED_POS_MAX_AGE_MS,
@@ -99,6 +104,37 @@ describe('client-reported player position validation', () => {
       it('should reject a teleport faster than the glider cap', () => {
         const farX = prev.x + REPORTED_POS_MAX_SPEED_MPS * 0.2 + 20
         expect(acceptReportedPosition(prev, farX, prev.y, prev.z, now)).toEqual({
+          ok: false,
+          reason: 'too-fast'
+        })
+      })
+
+      it('should accept the dungeon door teleport into the room', () => {
+        const door = { ...DUNGEON_DOOR_POS, t: now - 200 }
+        const room = rotateAroundInteriorCenter(INTERIOR_CENTER.x - 5.5, INTERIOR_CENTER.y, INTERIOR_CENTER.z)
+        const result = acceptReportedPosition(door, room.x, room.y, room.z, now)
+        expect(result.ok).toBe(true)
+      })
+
+      it('should accept the teleport back from the room to the door', () => {
+        const room = rotateAroundInteriorCenter(INTERIOR_CENTER.x - 5.5, INTERIOR_CENTER.y, INTERIOR_CENTER.z)
+        const prev = { x: room.x, y: room.y, z: room.z, t: now - 200 }
+        const result = acceptReportedPosition(prev, DUNGEON_DOOR_POS.x, DUNGEON_DOOR_POS.y, DUNGEON_DOOR_POS.z, now)
+        expect(result.ok).toBe(true)
+      })
+
+      it('should still reject a jump from the dungeon to the rest of the map', () => {
+        const room = rotateAroundInteriorCenter(INTERIOR_CENTER.x, INTERIOR_CENTER.y, INTERIOR_CENTER.z)
+        const prev = { x: room.x, y: room.y, z: room.z, t: now - 200 }
+        expect(acceptReportedPosition(prev, 700, 60, 700, now)).toEqual({
+          ok: false,
+          reason: 'too-fast'
+        })
+      })
+
+      it('should still reject a jump from the door to somewhere other than the room', () => {
+        const door = { ...DUNGEON_DOOR_POS, t: now - 200 }
+        expect(acceptReportedPosition(door, 700, 60, 700, now)).toEqual({
           ok: false,
           reason: 'too-fast'
         })

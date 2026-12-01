@@ -1,3 +1,5 @@
+import { isDungeonDoorTeleport } from './interiorGeometry'
+
 /**
  * Validation for client-reported player positions.
  *
@@ -74,7 +76,10 @@ export function acceptReportedPosition(
     const dy = y - prev.y
     const dz = z - prev.z
     const speed = Math.sqrt(dx * dx + dy * dy + dz * dz) / dtSec
-    if (speed > REPORTED_POS_MAX_SPEED_MPS) {
+    // Dungeon entry/exit is a movePlayerTo across ~70m during a fade. Without
+    // this pair exemption the report is rejected and the server keeps the
+    // outdoor position, so room coin pickups fail the distance check.
+    if (speed > REPORTED_POS_MAX_SPEED_MPS && !isDungeonDoorTeleport(prev.x, prev.y, prev.z, x, y, z)) {
       return { ok: false, reason: 'too-fast' }
     }
   }
