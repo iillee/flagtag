@@ -27,8 +27,8 @@ export type WaveTrain = {
 /** Midday tone from pixelwars HORIZON_TONES.midday.water. */
 export const WATER_COLOR: WaterRgb = { r: 0.2, g: 0.4, b: 0.74, a: 1 }
 
-/** Opaque bed under a slightly clear surface (pixelwars LOOK.depthColor). */
-export const WATER_FLOOR_COLOR: WaterRgb = { r: 0.015, g: 0.06, b: 0.16, a: 1 }
+/** Restored pre-wave seafloor tint for the constant cylinder under the moat. */
+export const WATER_FLOOR_COLOR: WaterRgb = { r: 0.624, g: 0.804, b: 0.765, a: 1 }
 
 export const WATER_SURFACE = {
   centerX: 400,
@@ -39,6 +39,12 @@ export const WATER_SURFACE = {
   surfaceInsetM: 64,
   /** Mean surface Y. Drowning still uses this (the waves do not raise it). */
   baseY: SCENE_FLOOR_Y + 1.58,
+  /**
+   * How far below baseY the constant seafloor disk sits. It is not parented
+   * to the wave root, so the lever can raise the surface without taking the
+   * bed with it. 0.3 m is the historic offset and sits 0.2 m below a 0.10 m
+   * wave trough, so the two do not z-fight at rest.
+   */
   floorBelowM: 0.3,
 
   color: WATER_COLOR,
@@ -50,8 +56,13 @@ export const WATER_SURFACE = {
   glossRoughness: 0.3,
   glossSpecular: 0.9,
   glossReflectivity: { r: 0.55, g: 0.72, b: 0.86 },
-  /** See-through onto the floor disk. */
-  clear: true,
+  /**
+   * Opaque so the surface writes depth. A 736 m alpha-blended disk is
+   * sorted by its centre at the castle, so from a distance it draws over
+   * the beacon and chimney smoke and tints them blue. clearAlpha 0.88
+   * barely showed the seafloor; kept as a knob if clear is turned back on.
+   */
+  clear: false,
   clearAlpha: 0.88,
 
   /** Morph-target ripples. Off falls back to a flat cylinder. */
@@ -95,6 +106,11 @@ export const WATER_SURFACE = {
 
 export function waterSurfaceDiameterM(): number {
   return Math.max(16, WATER_SURFACE.diameterM - WATER_SURFACE.surfaceInsetM)
+}
+
+/** World Y of the constant seafloor disk. Does not rise with the lever. */
+export function waterFloorY(): number {
+  return WATER_SURFACE.baseY - WATER_SURFACE.floorBelowM
 }
 
 export function waterSurfaceRadiusM(): number {

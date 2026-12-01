@@ -3,7 +3,9 @@
  * height, with pixelwars-style glossy water and tiny morph-target ripples.
  *
  * The root entity is what the lever cycle tweens. Drowning still reads the
- * root's Y (the mean surface), not the wave crests.
+ * root's Y (the mean surface), not the wave crests. The seafloor disk is a
+ * separate world-space entity so it stays at the original height when the
+ * surface rises.
  */
 import {
   engine, Entity, Transform, MeshRenderer, Material, MaterialTransparencyMode,
@@ -12,7 +14,7 @@ import {
 } from '@dcl/sdk/ecs'
 import { Color3, Color4, Vector2, Vector3 } from '@dcl/sdk/math'
 import { isMobile } from '@dcl/sdk/platform'
-import { WATER_SURFACE, waterSurfaceDiameterM } from '../shared/waterLook'
+import { WATER_SURFACE, waterSurfaceDiameterM, waterFloorY } from '../shared/waterLook'
 
 const W = WATER_SURFACE
 
@@ -67,18 +69,26 @@ function hideCompositeWater(): void {
   }
 }
 
-function addFloor(root: Entity): void {
+/**
+ * Constant seafloor disk at the original moat height. Not parented to the
+ * wave root: the lever tweens the surface up to 56, but this stays put just
+ * above the ground collider (y 48) so going under the raised water still
+ * shows a bed at the right depth. A capped cylinder is visible from above
+ * and below; no collider, matching the pre-wave floor.
+ */
+function addFloor(): void {
   const floor = engine.addEntity()
   Transform.create(floor, {
-    parent: root,
-    position: Vector3.create(0, -W.floorBelowM, 0),
+    position: Vector3.create(W.centerX, waterFloorY(), W.centerZ),
     scale: Vector3.create(W.diameterM, 0.02, W.diameterM),
   })
   MeshRenderer.setCylinder(floor, 0.5, 0.5)
   const c = W.floorColor
   Material.setPbrMaterial(floor, {
-    albedoColor: Color4.create(c.r, c.g, c.b, 1),
-    roughness: 1,
+    albedoColor: Color4.create(c.r, c.g, c.b, c.a),
+    emissiveColor: Color3.create(0, 0, 0),
+    emissiveIntensity: 0,
+    roughness: 0.5,
     metallic: 0,
     specularIntensity: 0,
     transparencyMode: MaterialTransparencyMode.MTM_OPAQUE,
@@ -179,8 +189,9 @@ function watchMobile(root: Entity, desktop: Entity): void {
 }
 
 /**
- * Hide the composite water GLB and spawn the runtime surface + floor.
- * Returns the root entity (mean surface Y) for the rise/lower tween.
+ * Hide the composite water GLB and spawn the runtime surface plus a
+ * constant, unparented seafloor disk. Returns the root entity (mean
+ * surface Y) for the rise/lower tween.
  */
 export function buildCircularWater(): Entity {
   hideCompositeWater()
@@ -189,7 +200,7 @@ export function buildCircularWater(): Entity {
   Transform.create(root, {
     position: Vector3.create(W.centerX, W.baseY, W.centerZ),
   })
-  addFloor(root)
+  addFloor()
 
   if (!W.waves) {
     addFlatCylinder(root)

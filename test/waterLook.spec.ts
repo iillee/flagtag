@@ -4,6 +4,7 @@ import {
   WAVE_NORM,
   WAVE_PARTS,
   sampleWaveNorm,
+  waterFloorY,
   waterSurfaceDiameterM,
   waterSurfaceRadiusM,
   waveFade,
@@ -21,6 +22,10 @@ describe('waterLook', () => {
     expect(WATER_SURFACE.baseY).toBe(SCENE_FLOOR_Y + 1.58)
     expect(WATER_SURFACE.baseY).toBe(49.58)
     expect(WATER_SURFACE.floorBelowM).toBe(0.3)
+    expect(waterFloorY()).toBe(49.28)
+    // Stays above the ground collider (y 48) and below the 0.10 m wave trough.
+    expect(waterFloorY()).toBeGreaterThan(SCENE_FLOOR_Y)
+    expect(waterFloorY()).toBeLessThanOrEqual(WATER_SURFACE.baseY - WATER_SURFACE.amplitudeM)
   })
 
   it('uses tiny short-wavelength ripples, not ocean swells', () => {
@@ -56,5 +61,9 @@ describe('waterLook', () => {
     const mid = waterSurfaceRadiusM() - WATER_SURFACE.fadeM / 2
     expect(waveFade(mid, 0)).toBeGreaterThan(0.2)
     expect(waveFade(mid, 0)).toBeLessThan(0.8)
+  })
+
+  it("keeps the surface opaque so distant transparents sort against it", () => {
+    expect(WATER_SURFACE.clear).toBe(false)
   })
 })
