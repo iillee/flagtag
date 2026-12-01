@@ -12554,7 +12554,7 @@
       }
     },
     {
-      "name": "inspector::SceneMetadata-v5",
+      "name": "inspector::SceneMetadata-v6",
       "jsonSchema": {
         "type": "object",
         "properties": {
@@ -12887,6 +12887,26 @@
             "optionalJsonSchema": {
               "type": "boolean",
               "serializationType": "boolean"
+            }
+          },
+          "multiplayerServer": {
+            "type": "boolean",
+            "serializationType": "optional",
+            "optionalJsonSchema": {
+              "type": "boolean",
+              "serializationType": "boolean"
+            }
+          },
+          "logsPermissions": {
+            "type": "array",
+            "serializationType": "optional",
+            "optionalJsonSchema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "serializationType": "utf8-string"
+              },
+              "serializationType": "array"
             }
           }
         },
@@ -22952,7 +22972,11 @@
             "skyboxConfig": {},
             "creator": "0x1E93E534C5E26B01Ed242410b43AE23dD0fAA52b",
             "disableNearbyVoiceChat": false,
-            "hideLandscapeTerrain": false
+            "hideLandscapeTerrain": false,
+            "multiplayerServer": true,
+            "logsPermissions": [
+              "0x1E93E534C5E26B01Ed242410b43AE23dD0fAA52b"
+            ]
           }
         }
       }
