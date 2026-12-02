@@ -1,0 +1,9 @@
+Interstate
+Copyright (c) The Font Bureau, Inc., 2003. All rights reserved.
+Trademark of Font Bureau. Designed by Tobias Frere-Jones.
+http://www.fontbureau.com/
+
+The OTF set Luke provided contained no license file or EULA. These .ttf files
+were converted from those OTFs (CFF outlines to TrueType) so the Decentraland
+SDK 7.32 Label fontSrc can load them. Confirm the license covers distributing
+and embedding this font in the Flagtag scene before a public release.

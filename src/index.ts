@@ -11,6 +11,7 @@ import './shared/coins'
 import './shared/upgrades'
 import { room } from './shared/messages'
 import { registerSystem, registerThrottled, initSystemManager } from './systems/systemManager'
+import { primeHelpCamera } from './systems/helpCameraPrime'
 
 export async function main() {
   if (isServer()) {
@@ -28,10 +29,20 @@ export async function main() {
   
   console.log('[Main] 🎮 CLIENT MODE - Starting client...')
 
-  // Sky first, before any other client import/await, so no default sky shows.
+  // Help camera first, synchronously, before any client await. This is the
+  // earliest hook the scene has; DCL may still paint one default frame before
+  // main() runs. Starts at the flag-base orbit and is retargeted once the flag is known.
+  primeHelpCamera()
+
+  // Sky next, before any other client import/await, so no default sky shows.
   // Also locks the player's own time-of-day setting.
   const { setupSkybox } = await import('./systems/skyboxSystem')
   setupSkybox()
+
+  // Start the tutorial atlas fetch during the remaining client imports, so the
+  // help-strip icons are more likely to be cached by the time the UI appears.
+  const { preloadTutorialTextures } = await import('./systems/tutorialTexturePreload')
+  preloadTutorialTextures()
 
   // ── Dynamic imports for client-only modules ──
   // These must NOT be static imports because this file also runs on the server.
@@ -60,6 +71,7 @@ export async function main() {
   const { chestSystem } = await import('./systems/chestSystem')
   const { boomboxSystem } = await import('./systems/boomboxSystem')
   const { upgradeStateSystem, initUpgradeListeners } = await import('./gameState/playerUpgradeState')
+  const { initLangPreference } = await import('./gameState/langPreference')
   const { setupUpdraftSystem, updraftSystem, setSmokeMobileFlag } = await import('./systems/updraftSystem')
   const { waterBobSystem } = await import('./systems/waterBobSystem')
   const { coinBobSpinSystem } = await import('./systems/coinBobSpinSystem')
@@ -98,6 +110,9 @@ export async function main() {
   const { preloadAllSounds } = await import('./preloadSounds')
   preloadAllSounds()
 
+  // Request the saved language before the tutorial first renders so a stored
+  // preference can land before, or switch in place just after, the panels open.
+  initLangPreference()
   setupUi()
   setupBeacon()
   setupLadder()
@@ -146,14 +161,16 @@ export async function main() {
     cleanupRemoteBoomerang(userId)
   })
 
-  // Background music: one looping track (Sprite Sprint). Desktop starts muted,
-  // mobile starts playing. Clearing the equipped tape (lastTapeId stays 'w')
-  // keeps boombox, HUD icon and chest in sync; the first unmute via
-  // toggleMusic() plays 'w' from the start.
-  const { setupMusic } = await import('./systems/musicSetup')
+  // Background music: Sprite Sprint in-game, piano while help is open. New
+  // players start unmuted; a saved mute preference is respected. Both tracks
+  // fade in over a couple of seconds. Help is already open on load, so start
+  // the piano bus (setupMusic leaves both silent until this call).
+  const { setupMusic, setHelpMusicActive } = await import('./systems/musicSetup')
   const { initMusic } = await import('./ui/screens/boomboxState')
-  const musicStartsMuted = !isMobile()
+  const { loadMusicMuted } = await import('./shared/musicPreference')
+  const musicStartsMuted = loadMusicMuted()
   setupMusic(musicStartsMuted, initMusic(musicStartsMuted))
+  setHelpMusicActive(true)
 
   // Disable passport UI scene-wide
   const { setupAvatarModifier } = await import('./systems/avatarModifierSetup')
@@ -291,6 +308,11 @@ export async function main() {
 
   // Cinematic system (round-end camera, fade state machine, respawnPlayers handler)
   setupCinematicSystem()
+
+  // Flag camera: idle follow (starts after 30 s with no input or movement) and the tutorial
+  // flag-cam (glides to the flag while the tutorial is open, back when it closes)
+  const { setupIdleFollowSystem } = await import('./systems/idleFollowSystem')
+  setupIdleFollowSystem()
 
   // Interior room system (prototype)
   const { setupInteriorSystem } = await import('./systems/interiorSystem')

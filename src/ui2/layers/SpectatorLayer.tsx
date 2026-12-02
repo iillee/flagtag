@@ -1,12 +1,13 @@
 import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
+import { isMobile } from '@dcl/sdk/platform'
 import { Layer, ZoneType } from '@stom66/dcl-ui-component-kit'
 
 import { S, GOLD, LIGHT_GREY } from '../../ui/uiConstants'
 import { hover } from '../../ui/uiState'
 import { playClickSound } from '../../ui/uiSounds'
 import { spectatorState, type SpectatorMode } from '../../shared/clientState'
-import { exitSpectatorMode, setSpectatorMode, selectFollowPlayer } from '../../systems/spectatorSystem'
+import { exitSpectatorMode, setSpectatorMode, selectFollowPlayer, beginSpectatorOrbitDrag, endSpectatorOrbitDrag, isIdleSpectator } from '../../systems/spectatorSystem'
 import { getPlayersWithHoldTimes, getCurrentFlagCarrierUserId } from '../../gameState/flagHoldTime'
 
 // MARK: SpectatorLayer
@@ -18,6 +19,7 @@ const SPEC_MODES: { key: SpectatorMode; label: string }[] = [
   { key: 'player', label: 'Follow Player' },
 ]
 
+const CATCHER_BG = Color4.create(0, 0, 0, 0.004)
 const TAB_BG = Color4.create(0.2, 0.2, 0.25, 0.9)
 const TAB_ACTIVE = Color4.create(0.9, 0.75, 0.2, 1)
 const PANEL = Color4.create(0.08, 0.08, 0.1, 0.94)
@@ -36,13 +38,45 @@ export class SpectatorLayer extends Layer {
 
   protected body() {
     if (!spectatorState.active) return null
+    if (isIdleSpectator()) {
+      return (
+        <UiEntity
+          key="idle-catch"
+          uiTransform={{
+            positionType: 'absolute',
+            position: { left: 0, top: 0 },
+            width: '100%',
+            height: '100%',
+          }}
+          uiBackground={{ color: CATCHER_BG }}
+          onMouseDown={() => { exitSpectatorMode() }}
+        />
+      )
+    }
 
     const mode = spectatorState.mode
     const players = getPlayersWithHoldTimes()
     const carrierUserId = getCurrentFlagCarrierUserId()
     const pickerOpen = mode === 'player' && spectatorState.playerPickerOpen && players.length > 0
 
-    return [
+    const nodes = []
+    if (!isMobile()) {
+      nodes.push(
+        <UiEntity
+          key="spec-drag"
+          uiTransform={{
+            positionType: 'absolute',
+            position: { left: 0, top: 0 },
+            width: '100%',
+            height: '100%',
+          }}
+          uiBackground={{ color: CATCHER_BG }}
+          onMouseDown={() => { beginSpectatorOrbitDrag() }}
+          onMouseUp={() => { endSpectatorOrbitDrag() }}
+        />
+      )
+    }
+    nodes.push(
       <UiEntity
         key="wrap"
         uiTransform={{
@@ -120,8 +154,9 @@ export class SpectatorLayer extends Layer {
             <Label value={CONTROLS_HINT} fontSize={S(12)} color={Color4.create(1, 1, 1, 0.6)} font="sans-serif" />
           </UiEntity>
         </UiEntity>
-      </UiEntity>,
-    ]
+      </UiEntity>
+    )
+    return nodes
   }
 }
 

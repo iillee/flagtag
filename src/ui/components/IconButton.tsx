@@ -3,7 +3,7 @@
  * Hover only tints the icon (callers read hover[hoverKey]); no tooltip.
  */
 import ReactEcs, { UiEntity } from '@dcl/sdk/react-ecs'
-import { S, PANEL_BG, _ROW_HEIGHT, _PADDING, _BORDER_RADIUS } from '../uiConstants'
+import { S, PANEL_BG, _ROW_HEIGHT, _PADDING, hudCornerRadius } from '../uiConstants'
 import { playClickSound } from '../uiSounds'
 import { hover } from '../uiState'
 
@@ -21,7 +21,7 @@ export function IconButton({ hoverKey, iconContent, onClick }: IconButtonProps) 
   return (
     <UiEntity uiTransform={{ positionType: 'relative', width: S(46), height: h }}>
       <UiEntity
-        uiTransform={{ positionType: 'absolute', position: { top: 0, right: 0 }, width: S(46), height: h, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', padding: { right: S(14) }, borderRadius: S(_BORDER_RADIUS) }}
+        uiTransform={{ positionType: 'absolute', position: { top: 0, right: 0 }, width: S(46), height: h, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', padding: { right: S(14) }, borderRadius: hudCornerRadius() }}
         uiBackground={{ color: PANEL_BG }}
         onMouseEnter={() => { hover[hoverKey] = true }}
         onMouseLeave={() => { hover[hoverKey] = false }}

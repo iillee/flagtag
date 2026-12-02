@@ -20,14 +20,13 @@ import { mailboxLayer } from './MailboxLayer'
 import { blessingLayer } from './BlessingLayer'
 import { blessingCompletedLayer } from './BlessingCompletedLayer'
 import { spectatorLayer } from './SpectatorLayer'
-import { compassLayer } from './CompassLayer'
+import { tutorialPreloadLayer } from './TutorialPreloadLayer'
 
 // Desktop layer stack. Order matters: later layers paint on top of earlier ones.
 export const desktopLayers: Layer[] = [
-  // Persistent HUD
-  compassLayer,
+  // Persistent HUD (no compass on desktop — the timer sits at the very top)
+  tutorialPreloadLayer,
   hudTopLayer,
-  hudTopRightLayer,
   hudBottomLayer,
   hudBarsLayer,
 
@@ -48,6 +47,8 @@ export const desktopLayers: Layer[] = [
   // Overlays (higher priority — paint over popups)
   leaderboardLayer,
   howToPlayLayer,
+  // Above the help catcher so mute / ? (and the rest of this cluster) stay clickable.
+  hudTopRightLayer,
   roundEndSplashLayer,
   chestPopupLayer,
   deathOverlayLayer,

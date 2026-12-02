@@ -8,6 +8,7 @@ import { S } from '../../ui/uiConstants'
 import { getCurrentFlagCarrierUserId } from '../../gameState/flagHoldTime'
 import { isLightningWarningActive } from '../../systems/lightningSystem'
 import { requestManualDrop } from '../../systems/flagSystem'
+import { t } from '../../shared/i18n'
 
 // MARK: LightningWarningLayer
 // "Press 3 to Drop!" hint shown to the flag carrier when lightning sparks
@@ -42,7 +43,7 @@ export class LightningWarningLayer extends Layer {
             onMouseDown={() => { requestManualDrop() }}
           >
             <Background backgroundColor={Color4.create(0.15, 0.1, 0.05, 0.92)} borderRadius={14} />
-            <Label value="Drop Flag!" fontSize={38} color={gold} font="sans-serif" />
+            <Label value={t('lightning.dropMobile')} fontSize={38} color={gold} font="sans-serif" />
           </UiEntity>
         </UiEntity>,
       ]
@@ -51,7 +52,7 @@ export class LightningWarningLayer extends Layer {
       <UiEntity key="desk" uiTransform={{ positionType: 'absolute', position: { bottom: S(180) }, width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', pointerFilter: 'none' }}>
         <UiEntity uiTransform={{ padding: { top: S(10), bottom: S(10), left: S(20), right: S(20) } }}>
           <Background backgroundColor={Color4.create(0.1, 0.1, 0.15, 0.9)} borderRadius={S(10)} />
-          <Label value="Press 3 to Drop!" fontSize={S(24)} color={gold} font="sans-serif" />
+          <Label value={t('lightning.dropDesktop')} fontSize={S(24)} color={gold} font="sans-serif" />
         </UiEntity>
       </UiEntity>,
     ]

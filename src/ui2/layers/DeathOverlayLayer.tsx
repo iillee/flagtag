@@ -2,6 +2,7 @@ import ReactEcs, { UiEntity } from '@dcl/sdk/react-ecs'
 import { Layer, ZoneType } from '@stom66/dcl-ui-component-kit'
 
 import { DeathOverlay } from '../../ui/components/DeathOverlay'
+import { t } from '../../shared/i18n'
 import { getRespawnCountdown, getDrownFadeOpacity, isDrownTextVisible } from '../../systems/waterSystem'
 import { isLightningRespawning, getLightningFadeOpacity, getLightningRespawnCountdown, isLightningTextVisible } from '../../systems/lightningSystem'
 import { isGhostDeathRespawning, getGhostDeathFadeOpacity, getGhostDeathRespawnCountdown, isGhostDeathTextVisible } from '../../systems/ghostSystem'
@@ -32,7 +33,7 @@ export class DeathOverlayLayer extends Layer {
       <UiEntity key="drown" uiTransform={wrap}>
         <DeathOverlay
           visible={getRespawnCountdown() > 0}
-          message="You Drowned!"
+          message={t('death.drowned')}
           fadeOpacity={getDrownFadeOpacity()}
           showText={isDrownTextVisible()}
           respawnCountdown={getRespawnCountdown()}
@@ -41,7 +42,7 @@ export class DeathOverlayLayer extends Layer {
       <UiEntity key="lightning" uiTransform={wrap}>
         <DeathOverlay
           visible={isLightningRespawning()}
-          message="You were struck by lightning!"
+          message={t('death.lightning')}
           fadeOpacity={getLightningFadeOpacity()}
           showText={isLightningTextVisible()}
           respawnCountdown={getLightningRespawnCountdown()}
@@ -50,7 +51,7 @@ export class DeathOverlayLayer extends Layer {
       <UiEntity key="ghost" uiTransform={wrap}>
         <DeathOverlay
           visible={isGhostDeathRespawning()}
-          message="You were scared to death!"
+          message={t('death.ghost')}
           fadeOpacity={getGhostDeathFadeOpacity()}
           showText={isGhostDeathTextVisible()}
           respawnCountdown={getGhostDeathRespawnCountdown()}

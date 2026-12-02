@@ -5,9 +5,10 @@ import { Layer, ZoneType } from '@stom66/dcl-ui-component-kit'
 
 import {
   S, GOLD, WHITE, BRIGHT_GOLD, BRIGHT_WHITE, LIGHT_GREY, MUTED,
-  PANEL_BG, _ROW_HEIGHT, _PADDING, _BORDER_RADIUS, _PANEL_WIDTH, _ROW_FONT,
+  PANEL_BG, HUD_PANEL_BG, _ROW_HEIGHT, _PADDING, hudCornerRadius, _PANEL_WIDTH, _ROW_FONT,
 } from '../../ui/uiConstants'
 import { IconButton } from '../../ui/components/IconButton'
+import { t } from '../../shared/i18n'
 import { getEquippedTape, toggleMusic } from '../../ui/screens/boomboxState'
 import { hover, hideChestPopup, notifyOverlayClosed, earnedState } from '../../ui/uiState'
 import {
@@ -64,13 +65,17 @@ export class HudTopRightLayer extends Layer {
           hoverKey="muteIcon" label="Mute" isActive={getEquippedTape() === null}
           iconContent={
             <UiEntity
-              uiTransform={{ width: S(26), height: S(26), margin: { left: S(6), right: S(-3) } }}
-              uiBackground={{
-                textureMode: 'stretch',
-                texture: { src: getEquippedTape() !== null ? 'assets/images/unmute.png' : 'assets/images/muted.png' },
-                color: hover.muteIcon ? GOLD : WHITE,
-              }}
-            />
+              uiTransform={{ width: S(26), height: S(26), margin: { left: S(6), right: S(-3) }, justifyContent: 'center', alignItems: 'center' }}
+            >
+              <UiEntity
+                uiTransform={{ width: S(23), height: S(23) }}
+                uiBackground={{
+                  textureMode: 'stretch',
+                  texture: { src: getEquippedTape() !== null ? 'assets/images/unmute.png' : 'assets/images/muted.png' },
+                  color: hover.muteIcon ? GOLD : WHITE,
+                }}
+              />
+            </UiEntity>
           }
           onClick={() => { toggleMusic() }}
         />
@@ -103,9 +108,9 @@ export class HudTopRightLayer extends Layer {
           width: statsW, height: panelH, flexDirection: 'column',
           alignItems: 'flex-start', justifyContent: 'center',
           padding: { left: S(_PADDING) }, margin: { right: S(4) },
-          borderRadius: S(_BORDER_RADIUS),
+          borderRadius: hudCornerRadius(),
         }}
-        uiBackground={{ color: PANEL_BG }}
+        uiBackground={{ color: HUD_PANEL_BG }}
       >
         <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
           <UiEntity
@@ -134,16 +139,16 @@ export class HudTopRightLayer extends Layer {
         key="scoreboard"
         uiTransform={{
           width: S(_PANEL_WIDTH), flexDirection: 'column', alignItems: 'stretch',
-          borderRadius: S(_BORDER_RADIUS), padding: S(_PADDING),
+          borderRadius: hudCornerRadius(), padding: S(_PADDING),
         }}
-        uiBackground={{ color: PANEL_BG }}
+        uiBackground={{ color: HUD_PANEL_BG }}
       >
         <UiEntity uiTransform={{ height: S(_ROW_HEIGHT), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Label value="Scoreboard" fontSize={S(20)} color={MUTED} font="sans-serif" />
+          <Label value={t('hud.scoreboard')} fontSize={S(20)} color={MUTED} font="sans-serif" />
         </UiEntity>
         {players.length === 0 ? (
           <UiEntity uiTransform={{ height: S(_ROW_HEIGHT) * 2, justifyContent: 'center', alignItems: 'center' }}>
-            <Label value="Waiting for players..." fontSize={S(_ROW_FONT)} color={MUTED} font="sans-serif" />
+            <Label value={t('hud.waiting')} fontSize={S(_ROW_FONT)} color={MUTED} font="sans-serif" />
           </UiEntity>
         ) : players.map((p, i) => {
           const isLeader = leaderUserId !== null && p.userId === leaderUserId

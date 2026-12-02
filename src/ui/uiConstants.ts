@@ -2,6 +2,9 @@ import { Color4 } from '@dcl/sdk/math'
 import { engine, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { Flag } from '../shared/components'
 import { registerSystem, registerThrottled } from '../systems/systemManager'
+import { HUD_RADIUS, scaleHudRadius } from '../shared/hudRadius'
+
+export { HUD_RADIUS }
 
 // ═══════════════════════════════════════════════════════════
 // COLOR PALETTE
@@ -26,6 +29,14 @@ export const BRONZE = Color4.create(0.8, 0.5, 0.2, 1)
 export const CORAL_RED = Color4.create(1, 0.5, 0.45, 1)
 
 export const PANEL_BG = Color4.create(0.1, 0.1, 0.1, 0.92)
+/** Same grey transparent fill as the top-right scoreboard / coins panel. */
+export const HUD_PANEL_BG = PANEL_BG
+/** Opaque match of HUD_PANEL_BG, used so a yellow tooltip bridge cannot show through the slot. */
+export const HUD_PANEL_BG_OPAQUE = Color4.create(0.1, 0.1, 0.1, 1)
+/** Light-blue accent border used with HUD_PANEL_BG on ability and matching chrome. */
+export const HUD_ACCENT_BORDER = Color4.create(0.36, 0.72, 0.96, 0.95)
+/** Title / accent yellow (#FFD400). */
+export const HUD_ACCENT_YELLOW = Color4.create(1, 212 / 255, 0, 1)
 /** Nearly-invisible background that blocks click-through to 3D world */
 export const PANEL_BG_SEMI = Color4.create(0.08, 0.08, 0.1, 0.87)
 
@@ -74,7 +85,13 @@ export const LEADERBOARD_PER_PAGE = 12
 export const _TITLE_FONT = 20
 export const _ROW_FONT = 15
 export const _PADDING = 14
-export const _BORDER_RADIUS = 18
+/** Same 18px HUD corner radius, scaled. Prefer hudCornerRadius() for new code. */
+export const _BORDER_RADIUS = HUD_RADIUS
+
+/** Canvas-pixel corner radius matching the top-right HUD, optionally capped. */
+export function hudCornerRadius(maxRadius?: number): number {
+  return scaleHudRadius(getUIScale(), maxRadius)
+}
 export const _ICON_FONT_QUESTION = 22
 export const _ICON_FONT_ANALYTICS = 20
 export const _ABILITY_BTN_SIZE = 74

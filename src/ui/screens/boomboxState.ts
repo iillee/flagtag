@@ -9,7 +9,8 @@ import { AudioSource } from '@dcl/sdk/ecs'
 import { MUSIC_STORE, type MusicStoreItem } from '../../shared/upgrades'
 import { DEFAULT_MUSIC_TAPE_ID, DEFAULT_MUSIC_SRC } from '../../shared/music'
 import { getLocalUpgrades } from '../../gameState/playerUpgradeState'
-import { musicEntity } from '../../systems/musicSetup'
+import { musicEntity, muteMusicImmediate, unmuteMusicFade, setGameMusicBusHooks } from '../../systems/musicSetup'
+import { saveMusicMuted } from '../../shared/musicPreference'
 
 export type { MusicStoreItem as TapeItem }
 
@@ -70,35 +71,44 @@ export function getLastTapeId(): string {
 let playStartMs: number = Date.now()
 let pausedPositionSec: number = 0
 
+
+export function captureMusicPosition(): void {
+  if (equippedTapeId !== null) {
+    pausedPositionSec += (Date.now() - playStartMs) / 1000
+  }
+}
+
+export function beginMusicResumeClock(): void {
+  playStartMs = Date.now()
+}
+
+export function getMusicResumePosition(): number {
+  return pausedPositionSec
+}
+
 /** Toggle music pause/resume. Call from boombox click, key press, or UI button. */
 export function toggleMusic(): void {
   if (equippedTapeId !== null) {
-    // Pause — add elapsed play time to accumulator, then stop
+    // Mute immediately — no fade. Snapshot the game-tape position first.
+    captureMusicPosition()
     setEquippedTape(null)
-    try {
-      pausedPositionSec += (Date.now() - playStartMs) / 1000
-      const audio = AudioSource.getMutable(musicEntity)
-      audio.playing = false
-    } catch (e) { console.error('[Music] Failed to pause:', e) }
+    saveMusicMuted(true)
+    try { muteMusicImmediate() } catch (e) { console.error('[Music] Failed to mute:', e) }
   } else {
-    // Resume — seek back to accumulated position, restart the clock, then play
+    // Unmute — fade the help or game bus in from 0 over a couple of seconds.
     const tape = MUSIC_STORE.find(t => t.id === lastTapeId)
     if (tape) {
       setEquippedTape(tape.id)
+      saveMusicMuted(false)
       try {
         const audio = AudioSource.getMutable(musicEntity) as {
           volume: number; playing: boolean; currentTime?: number
         }
-        // Do NOT reassign volume here — preserve whatever musicSetup / user
-        // has configured. (Old code hardcoded 0.1 which made resume inaudible
-        // after we bumped the setup volume to 0.6.)
-        // Seek BEFORE setting playing=true. The SDK reads currentTime at the
-        // playing=false → true transition; setting it after has no effect until
-        // the next such transition.
+        // Seek BEFORE playing so the game tape resumes where it left off.
         audio.currentTime = pausedPositionSec
-        audio.playing = true
-        playStartMs = Date.now()
-      } catch (e) { console.error('[Music] Failed to resume:', e) }
+        beginMusicResumeClock()
+        unmuteMusicFade()
+      } catch (e) { console.error('[Music] Failed to unmute:', e) }
     }
   }
 }
@@ -116,5 +126,15 @@ export function initMusic(startMuted: boolean): string {
   setEquippedTape(DEFAULT_MUSIC_TAPE_ID)
   if (startMuted) setEquippedTape(null)
   resetMusicPosition()
+  setGameMusicBusHooks({
+    onPause: () => { captureMusicPosition() },
+    onResume: () => {
+      try {
+        const audio = AudioSource.getMutable(musicEntity) as { currentTime?: number }
+        audio.currentTime = getMusicResumePosition()
+        beginMusicResumeClock()
+      } catch (e) { console.error('[Music] Failed to resume seek:', e) }
+    }
+  })
   return tape ? tape.audioSrc : DEFAULT_MUSIC_SRC
 }

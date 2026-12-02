@@ -48,6 +48,7 @@ import {
 } from './serverState'
 import { parseUpgrades, serializeUpgrades } from '../shared/upgrades'
 import { MAX_COINS } from '../shared/coins'
+import { parseSavedLang, type Lang } from '../shared/playerLang'
 
 interface PlayerDocV1 {
   v: 1
@@ -58,6 +59,12 @@ interface PlayerDocV1 {
   holdTime: number
   /** YYYY-MM-DD of the last claimed blessing, '' if never. */
   blessing: string
+  /**
+   * Optional EN/ES/PT preference. Absent on pre-lang docs and when the player
+   * has never chosen a language. Must stay optional so existing v1 docs still
+   * hydrate — do not bump `v` for this field.
+   */
+  lang?: string
 }
 
 const DOC_FLUSH_MIN_INTERVAL_MS = 5000
@@ -66,6 +73,8 @@ const hydratedPlayers = new Set<string>()
 const hydrationPromises = new Map<string, Promise<void>>()
 /** Last-blessing dates live here (not serverState) — they only exist for the doc. */
 const playerBlessingDates = new Map<string, string>()
+/** Saved language preference; absent from the map means unset (client default EN). */
+const playerLangCache = new Map<string, Lang>()
 
 const pendingDocs = new Map<string, string>() // latest unpersisted serialized doc
 const lastDocFlushMs = new Map<string, number>()
@@ -134,6 +143,8 @@ function isValidDocV1(doc: PlayerDocV1): boolean {
     && Number.isSafeInteger(doc.wins) && doc.wins >= 0
     && Number.isFinite(doc.holdTime) && doc.holdTime >= 0
     && typeof doc.blessing === 'string'
+    // lang is optional. A missing field is valid (legacy docs). A present-but-
+    // invalid value is ignored in applyDoc rather than refusing hydration.
 }
 
 // Callers guarantee a valid doc: stored docs pass isValidDocV1 first, and the
@@ -153,6 +164,9 @@ function applyDoc(key: string, doc: PlayerDocV1): void {
   playerLifetimeWinsCache.set(key, doc.wins)
   playerLifetimeHoldTimeCache.set(key, doc.holdTime)
   playerBlessingDates.set(key, doc.blessing)
+  const lang = parseSavedLang(doc.lang)
+  if (lang) playerLangCache.set(key, lang)
+  else playerLangCache.delete(key)
 }
 
 function assembleDoc(key: string): string {
@@ -164,6 +178,8 @@ function assembleDoc(key: string): string {
     holdTime: playerLifetimeHoldTimeCache.get(key) ?? 0,
     blessing: playerBlessingDates.get(key) ?? '',
   }
+  const lang = playerLangCache.get(key)
+  if (lang) doc.lang = lang
   return JSON.stringify(doc)
 }
 
@@ -295,6 +311,18 @@ export function setPlayerBlessingDate(walletAddress: string, date: string): void
   playerBlessingDates.set(walletAddress.toLowerCase(), date)
 }
 
+// ── Language preference accessors (callers must have hydrated first) ──
+
+/** Saved 'en' | 'es' | 'pt', or '' if the player has never chosen one. */
+export function getPlayerLang(walletAddress: string): Lang | '' {
+  return playerLangCache.get(walletAddress.toLowerCase()) ?? ''
+}
+
+/** Set the saved language. Caller is responsible for markPlayerDirty(). */
+export function setPlayerLang(walletAddress: string, lang: Lang): void {
+  playerLangCache.set(walletAddress.toLowerCase(), lang)
+}
+
 // ── Write-behind flushing ──
 
 // The single not-yet-started flush attempt per player. Entries remove
@@ -346,6 +374,7 @@ function snapshotFields(key: string) {
     wins: playerLifetimeWinsCache.get(key),
     holdTime: playerLifetimeHoldTimeCache.get(key),
     blessing: playerBlessingDates.get(key),
+    lang: playerLangCache.get(key),
   }
 }
 
@@ -370,6 +399,7 @@ function restoreSnapshot(key: string, snap: ReturnType<typeof snapshotFields>): 
   forceRestore(playerLifetimeWinsCache, key, snap.wins)
   forceRestore(playerLifetimeHoldTimeCache, key, snap.holdTime)
   forceRestore(playerBlessingDates, key, snap.blessing)
+  forceRestore(playerLangCache, key, snap.lang)
 }
 
 /**
@@ -420,6 +450,7 @@ export async function commitPlayerDocTx(walletAddress: string, mutate: () => voi
     restoreField(playerLifetimeWinsCache, key, after.wins, before.wins)
     restoreField(playerLifetimeHoldTimeCache, key, after.holdTime, before.holdTime)
     restoreField(playerBlessingDates, key, after.blessing, before.blessing)
+    restoreField(playerLangCache, key, after.lang, before.lang)
     pendingDocs.set(key, assembleDoc(key))
     // AWAIT the compensating write before reporting failure: the failed write
     // was most likely a TIMEOUT, and a timed-out write can still land late
@@ -495,6 +526,7 @@ export function clearPlayerDocState(walletAddress: string): void {
   // (see ensurePlayerHydrated) and applies nothing once this entry is gone.
   hydrationPromises.delete(key)
   playerBlessingDates.delete(key)
+  playerLangCache.delete(key)
   // Drop the chain only once settled, and only if no new flush was queued since
   // (a quick rejoin queues onto the same chain) — same pattern as balanceChains.
   const chain = docFlushChains.get(key)

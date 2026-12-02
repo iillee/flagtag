@@ -8,6 +8,7 @@ import { isMobile } from '@dcl/sdk/platform'
 import { S, GOLD, SILVER, BRONZE, LIGHT_GREY, CLOSE_GREY, PANEL_BG } from '../uiConstants'
 import { playClickSound } from '../uiSounds'
 import { splashState, cinematicState, notifyOverlayClosed } from '../uiState'
+import { t } from '../../shared/i18n'
 
 export function RoundEndSplash() {
   const mobile = isMobile()
@@ -49,8 +50,8 @@ export function RoundEndSplash() {
         <UiEntity uiTransform={{ flexDirection: 'column', alignItems: 'center', width: '100%' }}>
           <Label
             value={splashPlayers.length === 1 || splashPlayers[0].seconds > (splashPlayers[1]?.seconds ?? 0)
-              ? `${splashPlayers[0].name} Wins!`
-              : 'Round Over'}
+              ? t('hud.wins', { name: splashPlayers[0].name })
+              : t('hud.roundOver')}
             fontSize={mobile ? 42 : S(36)}
             color={GOLD}
             font="sans-serif"

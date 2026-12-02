@@ -18,6 +18,7 @@ import { room } from './shared/messages'
 // State & infrastructure
 
 import { registerUiSystems } from './ui/uiSystems'
+import { setupAbilityReadySfx } from './ui/abilityHud'
 import {
   S, WHITE, BRIGHT_WHITE, BRIGHT_GOLD, MUTED, LIGHT_GREY, GREY, CLOSE_GREY,
   GOLD, SILVER, BRONZE, CORAL_RED,
@@ -77,6 +78,8 @@ import { ChestPopup } from './ui/screens/ChestPopup'
 import { DesktopLayout } from './ui/layouts/DesktopLayout'
 import { MobileLayout } from './ui/layouts/MobileLayout'
 import { USE_NEW_UI, setupUi2 } from './ui2'
+import { t } from './shared/i18n'
+import { beginOnboarding } from './gameState/flyoverState'
 
 
 // ═══════════════════════════════════════════════════════════
@@ -100,6 +103,7 @@ export { cinematicState, creditsState, popupState, splashState }
 export function setupUi() {
   registerOverlayChecks(getWinConditionOverlayVisible, getLeaderboardOverlayVisible)
   registerUiSystems()
+  setupAbilityReadySfx()
 
   // Hide the native mobile E (IA_PRIMARY) and F (IA_SECONDARY) buttons — our
   // custom MobileLayout boomerang/banana buttons drive those actions via
@@ -222,7 +226,7 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
           onMouseDown={() => {}}
         >
           {cinematicState.roundOverVisible && (
-            <Label value="Round Over" fontSize={mobile ? 64 : S(52)} color={Color4.create(1, 0.84, 0, 1)} font="sans-serif" />
+            <Label value={t('hud.roundOver')} fontSize={mobile ? 64 : S(52)} color={Color4.create(1, 0.84, 0, 1)} font="sans-serif" />
           )}
           {(noScorersCreditsVisible || (nextRoundStartingVisible && !cinematicShowing)) && (
             <CreditsScreen
@@ -419,7 +423,7 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
                 uiBackground={{ color: Color4.create(0.15, 0.1, 0.05, 0.92) }}
                 onMouseDown={() => { requestManualDrop() }}
               >
-                <Label value="Drop Flag!" fontSize={38} color={Color4.create(1, 0.9, 0.3, 1)} font="sans-serif" />
+                <Label value={t('lightning.dropMobile')} fontSize={38} color={Color4.create(1, 0.9, 0.3, 1)} font="sans-serif" />
               </UiEntity>
             </UiEntity>
           ) : (
@@ -427,7 +431,7 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
               <UiEntity uiTransform={{ padding: { top: S(10), bottom: S(10), left: S(20), right: S(20) }, borderRadius: S(10) }}
                 uiBackground={{ color: Color4.create(0.1, 0.1, 0.15, 0.9) }}
               >
-                <Label value="Press 3 to Drop!" fontSize={S(24)} color={Color4.create(1, 0.9, 0.3, 1)} font="sans-serif" />
+                <Label value={t('lightning.dropDesktop')} fontSize={S(24)} color={Color4.create(1, 0.9, 0.3, 1)} font="sans-serif" />
               </UiEntity>
             </UiEntity>
           )
@@ -435,9 +439,9 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
       })()}
 
       {/* Death overlays */}
-      {show('deathOverlays') && <DeathOverlay visible={getRespawnCountdown() > 0} message="You Drowned!" fadeOpacity={getDrownFadeOpacity()} showText={isDrownTextVisible()} respawnCountdown={getRespawnCountdown()} />}
-      {show('deathOverlays') && <DeathOverlay visible={isLightningRespawning()} message="You were struck by lightning!" fadeOpacity={getLightningFadeOpacity()} showText={isLightningTextVisible()} respawnCountdown={getLightningRespawnCountdown()} />}
-      {show('deathOverlays') && <DeathOverlay visible={isGhostDeathRespawning()} message="You were scared to death!" fadeOpacity={getGhostDeathFadeOpacity()} showText={isGhostDeathTextVisible()} respawnCountdown={getGhostDeathRespawnCountdown()} />}
+      {show('deathOverlays') && <DeathOverlay visible={getRespawnCountdown() > 0} message={t('death.drowned')} fadeOpacity={getDrownFadeOpacity()} showText={isDrownTextVisible()} respawnCountdown={getRespawnCountdown()} />}
+      {show('deathOverlays') && <DeathOverlay visible={isLightningRespawning()} message={t('death.lightning')} fadeOpacity={getLightningFadeOpacity()} showText={isLightningTextVisible()} respawnCountdown={getLightningRespawnCountdown()} />}
+      {show('deathOverlays') && <DeathOverlay visible={isGhostDeathRespawning()} message={t('death.ghost')} fadeOpacity={getGhostDeathFadeOpacity()} showText={isGhostDeathTextVisible()} respawnCountdown={getGhostDeathRespawnCountdown()} />}
 
       {/* Spectator mode */}
       {show('spectator') && spectatorState.active && <SpectatorHUD mobile={mobile} />}
@@ -450,14 +454,14 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
         const radius = mobile ? 40 : S(16)
         return (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 0 }, width: '100%', height: '100%', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}
-          onMouseDown={() => { cinematicState.titleSplashVisible = false; setWinConditionOverlayVisible(true) }}
+          onMouseDown={() => { cinematicState.titleSplashVisible = false; beginOnboarding() }}
         >
           <UiEntity uiTransform={{ padding: { top: s(24), bottom: s(24), left: s(32), right: s(32) }, borderRadius: radius, flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}
             uiBackground={{ color: PANEL_BG }}
           >
             <Label value="FLAG TAG!" fontSize={s(72)} color={GOLD} font="sans-serif" textAlign="middle-center" uiTransform={{ width: s(380), height: s(88), margin: { bottom: s(12) } }} />
-            <Label value="A multiplayer keep away game!" fontSize={s(16)} color={MUTED} font="sans-serif" textAlign="middle-center" uiTransform={{ width: s(300), height: s(22), margin: { bottom: s(28) } }} />
-            <Label value="Click anywhere to continue" fontSize={s(14)} color={Color4.create(1, 1, 1, 0.5)} font="sans-serif" textAlign="middle-center" uiTransform={{ width: s(300), height: s(20) }} />
+            <Label value={t('title.tagline')} fontSize={s(16)} color={MUTED} font="sans-serif" textAlign="middle-center" uiTransform={{ width: s(300), height: s(22), margin: { bottom: s(28) } }} />
+            <Label value={t('title.continue')} fontSize={s(14)} color={Color4.create(1, 1, 1, 0.5)} font="sans-serif" textAlign="middle-center" uiTransform={{ width: s(300), height: s(20) }} />
           </UiEntity>
         </UiEntity>
         )
@@ -632,9 +636,9 @@ export function CreditsScreen({ activeRoundEarnings, earnedUiPhase, earnedCoinsF
       {/* No earnings fallback */}
       {!activeRoundEarnings && (
         <UiEntity uiTransform={{ flexDirection: 'column', alignItems: 'center' }}>
-          <Label value="Round Over" fontSize={mobile ? 72 : S(46)} color={GOLD} font="sans-serif" />
+          <Label value={t('hud.roundOver')} fontSize={mobile ? 72 : S(46)} color={GOLD} font="sans-serif" />
           <UiEntity uiTransform={{ height: mobile ? 16 : S(12) }} />
-          <Label value="No coins earned" fontSize={mobile ? 38 : S(24)} color={MUTED} font="sans-serif" />
+          <Label value={t('hud.noCoins')} fontSize={mobile ? 38 : S(24)} color={MUTED} font="sans-serif" />
         </UiEntity>
       )}
 
@@ -644,7 +648,7 @@ export function CreditsScreen({ activeRoundEarnings, earnedUiPhase, earnedCoinsF
           <UiEntity uiTransform={{ width: mobile ? 420 : S(320), padding: { top: mobile ? 20 : S(22), bottom: mobile ? 24 : S(28), left: mobile ? 24 : S(18), right: mobile ? 24 : S(18) }, flexDirection: 'column', alignItems: 'center' }}
             uiBackground={{ textureMode: 'nine-slices', texture: { src: 'assets/images/rounded-outline.png' }, textureSlices: { top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 }, color: Color4.White() }}
           >
-            <Label value="You Earned" fontSize={mobile ? 56 : S(46)} color={GOLD} font="sans-serif" />
+            <Label value={t('hud.youEarned')} fontSize={mobile ? 56 : S(46)} color={GOLD} font="sans-serif" />
             <UiEntity uiTransform={{ height: mobile ? 16 : S(18) }} />
             <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
               <UiEntity uiTransform={{ width: mobile ? 48 : S(48), height: mobile ? 48 : S(48), margin: { right: mobile ? 14 : S(14) } }}
@@ -652,10 +656,10 @@ export function CreditsScreen({ activeRoundEarnings, earnedUiPhase, earnedCoinsF
               <Label value={`+${activeRoundEarnings.total}`} fontSize={mobile ? 76 : S(62)} color={GOLD} font="sans-serif" />
             </UiEntity>
             <UiEntity uiTransform={{ height: mobile ? 20 : S(20) }} />
-            <Label value={`Participation: +${activeRoundEarnings.participation}`} fontSize={mobile ? 34 : S(21)} color={LIGHT_GREY} font="sans-serif" />
-            {activeRoundEarnings.holdTime > 0 && <Label value={`Flag Hold Time: +${activeRoundEarnings.holdTime}`} fontSize={mobile ? 34 : S(21)} color={LIGHT_GREY} font="sans-serif" />}
-            {activeRoundEarnings.placement > 0 && <Label value={`${activeRoundEarnings.rank === 1 ? '1st' : activeRoundEarnings.rank === 2 ? '2nd' : '3rd'} Place Bonus: +${activeRoundEarnings.placement}`} fontSize={mobile ? 34 : S(21)} color={activeRoundEarnings.rank === 1 ? GOLD : activeRoundEarnings.rank === 2 ? SILVER : BRONZE} font="sans-serif" />}
-            {activeRoundEarnings.rank === 1 && <Label value="Winning: +1 Flag" fontSize={mobile ? 34 : S(21)} color={GOLD} font="sans-serif" />}
+            <Label value={t('hud.participation', { n: activeRoundEarnings.participation })} fontSize={mobile ? 34 : S(21)} color={LIGHT_GREY} font="sans-serif" />
+            {activeRoundEarnings.holdTime > 0 && <Label value={t('hud.holdTime', { n: activeRoundEarnings.holdTime })} fontSize={mobile ? 34 : S(21)} color={LIGHT_GREY} font="sans-serif" />}
+            {activeRoundEarnings.placement > 0 && <Label value={t(activeRoundEarnings.rank === 1 ? 'hud.place1' : activeRoundEarnings.rank === 2 ? 'hud.place2' : 'hud.place3', { n: activeRoundEarnings.placement })} fontSize={mobile ? 34 : S(21)} color={activeRoundEarnings.rank === 1 ? GOLD : activeRoundEarnings.rank === 2 ? SILVER : BRONZE} font="sans-serif" />}
+            {activeRoundEarnings.rank === 1 && <Label value={t('hud.winningFlag')} fontSize={mobile ? 34 : S(21)} color={GOLD} font="sans-serif" />}
           </UiEntity>
 
           {/* Flying coins */}
@@ -691,7 +695,7 @@ export function CreditsScreen({ activeRoundEarnings, earnedUiPhase, earnedCoinsF
       )}
 
       {!mobile && creditsCountdown > 0 && (
-        <Label value={`Next round in ${Math.ceil(creditsCountdown)}...`} fontSize={S(26)} color={GOLD} font="sans-serif" uiTransform={{ positionType: 'absolute', position: { bottom: '3%' }, width: '100%', justifyContent: 'center' }} />
+        <Label value={t('hud.nextRound', { n: Math.ceil(creditsCountdown) })} fontSize={S(26)} color={GOLD} font="sans-serif" uiTransform={{ positionType: 'absolute', position: { bottom: '3%' }, width: '100%', justifyContent: 'center' }} />
       )}
     </UiEntity>
   )

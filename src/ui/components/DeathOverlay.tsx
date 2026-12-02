@@ -7,6 +7,7 @@ import { Color4 } from '@dcl/sdk/math'
 import { isMobile } from '@dcl/sdk/platform'
 import { S, CORAL_RED, LIGHT_GREY } from '../uiConstants'
 import { isDeathPenaltyVisible, getLastDeathPenalty } from '../../systems/deathPenaltySystem'
+import { t } from '../../shared/i18n'
 
 interface DeathOverlayProps {
   visible: boolean
@@ -49,7 +50,7 @@ export function DeathOverlay({ visible, message, fadeOpacity, showText, respawnC
       )}
       {showText && <UiEntity uiTransform={{ height: S(12) }} />}
       {showText && (
-        <Label value={`Respawning in ${Math.ceil(respawnCountdown)}...`} fontSize={mobile ? 36 : S(20)} color={LIGHT_GREY} font="sans-serif" />
+        <Label value={t('death.respawn', { n: Math.ceil(respawnCountdown) })} fontSize={mobile ? 36 : S(20)} color={LIGHT_GREY} font="sans-serif" />
       )}
     </UiEntity>
   )

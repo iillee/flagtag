@@ -21,6 +21,7 @@ import {
 import { Vector3, Color4 } from '@dcl/sdk/math'
 import { getPlayer as getPlayerData } from '@dcl/sdk/players'
 import { TRAP_COOLDOWN_SEC, BOMB_COOLDOWN_SEC, TRAP_LIFETIME_SEC, TRAP_TRIGGER_RADIUS } from '../shared/components'
+import { readyFill } from '../shared/abilityLoad'
 import { dropFloorY } from '../shared/constants'
 
 import { room } from '../shared/messages'
@@ -29,6 +30,7 @@ import { playErrorSound, isServerConnected } from './clientUtils'
 import { triggerEmote } from '~system/RestrictedActions'
 import { playThrowEmote } from './avatarEmotes'
 import { isSpectatorMode } from './spectatorSystem'
+import { isHelpModeActive } from '../gameState/helpModeState'
 import { isCinematicActive } from '../gameState/cinematicState'
 import { triggerHitFlash } from '../gameState/hitFlashState'
 import { getLocalUpgrades, isWinsLoaded } from '../gameState/playerUpgradeState'
@@ -198,6 +200,15 @@ export function getTrapCooldownRemaining(): number {
   const elapsed = Date.now() - lastLocalTrapDropTime
   const remaining = cooldown * 1000 - elapsed
   return remaining > 0 ? Math.ceil(remaining / 1000) : 0
+}
+
+/** 0 just dropped, 1 ready. Feeds the F-button load bar. */
+export function getTrapReadyFill(): number {
+  return readyFill({
+    lastFireMs: lastLocalTrapDropTime,
+    totalMs: getActiveCooldown() * 1000,
+    nowMs: Date.now()
+  })
 }
 
 // ── Trap ground raycasts ──
@@ -587,7 +598,7 @@ function requestDrop(): void {
   const started = startHandDrop(
     kind,
     placeDrop,
-    () => isSpectatorMode() || isCinematicActive() || isDrownRespawning() || !isServerConnected(),
+    () => isSpectatorMode() || isHelpModeActive() || isCinematicActive() || isDrownRespawning() || !isServerConnected(),
     () => { lastLocalTrapDropTime = 0 },
   )
   if (!started) placeDrop()
@@ -701,7 +712,7 @@ function updateMsgTrapVisuals(dt: number): void {
 export function triggerTrapFromUI(): void {
   // Match the F-key path's guards so mobile can't drop during the round-end
   // cinematic or while spectating.
-  if (isCinematicActive() || isSpectatorMode()) return
+  if (isCinematicActive() || isSpectatorMode() || isHelpModeActive()) return
   if (isDrownRespawning()) return
   if (isHandDropActive()) return // wind-up already running
   // Block trap drops until server has synced and profile is loaded — prevents
@@ -768,7 +779,7 @@ export function trapClientSystem(dt: number): void {
 
   // Trap key — drop trap (disabled in spectator mode)
   const trapAction = InputAction.IA_SECONDARY
-  if (inputSystem.isTriggered(trapAction, PointerEventType.PET_DOWN) && !isSpectatorMode() && !isCinematicActive() && !isDrownRespawning() && isServerConnected() && isWinsLoaded()) {
+  if (inputSystem.isTriggered(trapAction, PointerEventType.PET_DOWN) && !isSpectatorMode() && !isHelpModeActive() && !isCinematicActive() && !isDrownRespawning() && isServerConnected() && isWinsLoaded()) {
     const userId = getPlayerData()?.userId
     if (!userId) return
     if (isHandDropActive()) return // wind-up already running

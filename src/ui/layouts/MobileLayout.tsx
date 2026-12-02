@@ -19,7 +19,7 @@ import {
   blessingState,
 } from '../uiState'
 import {
-  getWinConditionOverlayVisible, setWinConditionOverlayVisible, toggleWinConditionOverlay,
+  getWinConditionOverlayVisible, getHelpMenuUiVisible, setWinConditionOverlayVisible, toggleWinConditionOverlay,
   getLeaderboardOverlayVisible, setLeaderboardOverlayVisible, toggleLeaderboardOverlay,
 
 } from '../../gameState/overlayState'
@@ -28,12 +28,16 @@ import { getBoomerangColor } from '../../gameState/boomerangColor'
 import { getCoinBalance, isCoinBalanceLoaded } from '../../systems/coinPickupSystem'
 import { getLocalLifetimeWins, isWinsLoaded, getLocalUpgrades } from '../../gameState/playerUpgradeState'
 import { getCountdownSeconds } from '../../shared/components'
-import { isTrapOnCooldown, getTrapCooldownRemaining, triggerTrapFromUI } from '../../systems/trapSystem'
-import { isProjectileOnCooldown, getProjectileCooldownRemaining, triggerProjectileFromUI, triggerProjectileReleaseFromUI, getChargeFraction } from '../../systems/projectile'
+import { isTrapOnCooldown, triggerTrapFromUI } from '../../systems/trapSystem'
+import { isProjectileOnCooldown, triggerProjectileFromUI, triggerProjectileReleaseFromUI } from '../../systems/projectile'
+import { AbilitySlot } from '../components/AbilitySlot'
+import { abilityThrowLabel, abilityDropLabel, projectileLoadFill, trapLoadFill, isProjectileReady, isTrapReady } from '../abilityHud'
 import { isServerConnected } from '../../systems/clientUtils'
 import { spectatorState } from '../../shared/clientState'
+import { beginSpectatorOrbitDrag, endSpectatorOrbitDrag, isIdleSpectator, exitSpectatorMode } from '../../systems/spectatorSystem'
 
 import { HowToPlayOverlay } from '../screens/HowToPlay'
+import { t } from '../../shared/i18n'
 import { RoundEndSplash } from '../screens/RoundEndSplash'
 import { getEquippedTape, toggleMusic } from '../screens/boomboxState'
 
@@ -44,6 +48,7 @@ export function MobileLayout() {
   const carrierUserId = getCurrentFlagCarrierUserId()
   const countdownSeconds = getCountdownSeconds()
   const winConditionVisible = getWinConditionOverlayVisible()
+  const helpMenuUi = getHelpMenuUiVisible()
   const leaderboardVisible = getLeaderboardOverlayVisible()
   // Leaderboard entries computed lazily inside the overlay conditional below
 
@@ -62,6 +67,21 @@ export function MobileLayout() {
 
   return (
     <UiEntity uiTransform={{ width: '100%', height: '100%', positionType: 'relative', pointerFilter: 'none' }}>
+      {/* Under the top-bar icons so mute / ? / score / status stay clickable in help
+          and idle-spectator. The top bar uses pointerFilter 'none', so empty space
+          still reaches the drag catcher. */}
+      {helpMenuUi && <HowToPlayOverlay />}
+      {spectatorState.active && !helpMenuUi && (
+        <UiEntity
+          uiTransform={{ positionType: 'absolute', position: { left: 0, top: 0 }, width: '100%', height: '100%' }}
+          uiBackground={{ color: Color4.create(0, 0, 0, 0.004) }}
+          onMouseDown={() => {
+            if (isIdleSpectator()) exitSpectatorMode()
+            else beginSpectatorOrbitDrag()
+          }}
+          onMouseUp={() => { if (!isIdleSpectator()) endSpectatorOrbitDrag() }}
+        />
+      )}
       {/* Top bar */}
       {(() => {
         const localPlayer = players.find(p => localUserId !== null && p.userId === localUserId)
@@ -83,7 +103,7 @@ export function MobileLayout() {
                 onMouseDown={() => { playClickSound(); setWinConditionOverlayVisible(false); setLeaderboardOverlayVisible(false); mobileState.scoreboardVisible = !mobileState.scoreboardVisible }}
               >
                 <UiEntity uiTransform={{ width: 34 * T, height: 34 * T, margin: { right: 8 * T } }} uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/expand.png' }, color: Color4.White() }} />
-                <Label value="Score:" fontSize={32 * T} color={scoreColor} font="sans-serif" />
+                <Label value={t('hud.score')} fontSize={32 * T} color={scoreColor} font="sans-serif" />
                 <UiEntity uiTransform={{ width: 6 * T }} />
                 <Label value={`${myScore}`} fontSize={32 * T} color={scoreColor} font="sans-serif" uiTransform={{ minWidth: 40 * T }} />
                 {hasFlag && <UiEntity uiTransform={{ width: 22 * T, height: 22 * T, margin: { left: 6 * T } }} uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/flag-icon-white.png' }, color: GOLD }} />}
@@ -105,57 +125,62 @@ export function MobileLayout() {
                 uiBackground={{ textureMode: 'stretch', texture: { src: M_CIRCLE_TEXTURE }, color: M_CIRCLE_OPACITY }}
                 onMouseDown={() => { playClickSound(); toggleMusic() }}
               >
-                <UiEntity uiTransform={{ width: 32 * T, height: 32 * T }} uiBackground={{ textureMode: 'stretch', texture: { src: getEquippedTape() !== null ? 'assets/images/unmute.png' : 'assets/images/muted.png' }, color: WHITE }} />
+                <UiEntity uiTransform={{ width: 28 * T, height: 28 * T }} uiBackground={{ textureMode: 'stretch', texture: { src: getEquippedTape() !== null ? 'assets/images/unmute.png' : 'assets/images/muted.png' }, color: WHITE }} />
               </UiEntity>
             </UiEntity>
           </UiEntity>
         )
       })()}
 
-      {/* Mobile Ability Bar */}
-      {!spectatorState.active && (() => {
+      {/* Mobile Ability Bar (hidden while the tutorial strip is open) */}
+      {!spectatorState.active && !winConditionVisible && (() => {
         // Ability bar scaled by 0.8 alongside top HUD (2026-07-30 mobile pass)
         const AB_SCALE = 2.142 * 0.82  // ability bar uses its own scale (0.82) — slightly larger than the rest of the HUD for thumb reach
         const AB_SIZE = M_CIRCLE_SIZE * AB_SCALE
         const AB_ICON = 50 * AB_SCALE
         return (
           <UiEntity uiTransform={{ positionType: 'absolute', position: { left: 0, top: 0 }, width: '100%', height: '100%', pointerFilter: 'none' }}>
-            {/* Trap (banana/bomb) — original position, top of stack */}
-            <UiEntity uiTransform={{ positionType: 'absolute', position: { bottom: 195, right: 110 }, width: AB_SIZE, height: AB_SIZE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}
-              uiBackground={{ textureMode: 'stretch', texture: { src: M_CIRCLE_TEXTURE }, color: M_CIRCLE_OPACITY_ABILITY }}
-              uiInputBinding={{ actions: [InputAction.IA_SECONDARY] }}
-              onMouseDown={() => { playClickSound() }}
-            >
-              {isServerConnected() && (
-                <UiEntity uiTransform={{ width: Math.round(AB_ICON * 1.25 * 0.675 * 1.1), height: Math.round(AB_ICON * 1.25 * 0.675 * 1.1) }}
-                  uiBackground={{ textureMode: 'stretch', texture: { src: getLocalUpgrades().equippedTrap === 'bomb' ? 'assets/images/bomb.png' : 'assets/images/banana.png' }, color: isTrapOnCooldown() ? Color4.create(0.4, 0.4, 0.4, 0.3) : Color4.White() }} />
-              )}
-              {isServerConnected() && isTrapOnCooldown() && <Label value={`${getTrapCooldownRemaining()}`} fontSize={78} color={WHITE} font="sans-serif" uiTransform={{ positionType: 'absolute' }} />}
+            {/* Trap (F) — same slot UI as desktop, kept in the thumb-reach position */}
+            <UiEntity uiTransform={{ positionType: 'absolute', position: { bottom: 195, right: 110 }, width: AB_SIZE, height: AB_SIZE, overflow: 'visible' }}>
+              <AbilitySlot
+                id="f"
+                hint="F"
+                showHint={false}
+                size={AB_SIZE}
+                iconSrc={getLocalUpgrades().equippedTrap === 'bomb' ? 'assets/images/bomb.png' : 'assets/images/banana.png'}
+                iconW={Math.round(AB_ICON * 1.25 * 0.675 * 1.1)}
+                iconH={Math.round(AB_ICON * 1.25 * 0.675 * 1.1)}
+                showIcon={isServerConnected()}
+                dimIcon={isTrapOnCooldown()}
+                fillFraction={trapLoadFill()?.fraction}
+                fillColor={trapLoadFill()?.color}
+                tooltipLabel={abilityDropLabel()}
+                tooltipVisible={isServerConnected() && isTrapReady()}
+                tooltipSide="left"
+                uiInputBinding={{ actions: [InputAction.IA_SECONDARY] }}
+                onMouseDown={() => { playClickSound() }}
+              />
             </UiEntity>
-            {/* Boomerang — moved to left of native jump button */}
-            <UiEntity uiTransform={{ positionType: 'absolute', position: { bottom: 50, right: 250 }, width: AB_SIZE, height: AB_SIZE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}
-              uiBackground={{ textureMode: 'stretch', texture: { src: M_CIRCLE_TEXTURE }, color: M_CIRCLE_OPACITY_ABILITY }}
-              uiInputBinding={{ actions: [InputAction.IA_PRIMARY] }}
-              onMouseDown={() => { playClickSound() }}
-            >
-              {/* Blue charge circle glow — over black bg, under boomerang icon */}
-              {getBoomerangColor() === 'b' && getChargeFraction() > 0 && (() => {
-                const cf = getChargeFraction()
-                const peak = cf > 0.75
-                const r = 1
-                const g = peak ? 0.84 : 1
-                const b = peak ? 0 : 1
-                const a = 0.15 + cf * 0.5
-                return (
-                  <UiEntity uiTransform={{ positionType: 'absolute', width: AB_SIZE, height: AB_SIZE, pointerFilter: 'none' }}
-                    uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/UI_circle_filled.png' }, color: Color4.create(r, g, b, a) }} />
-                )
-              })()}
-              {isServerConnected() && (
-                <UiEntity uiTransform={{ width: (AB_ICON - 8) * 1.134, height: (AB_ICON - 8) * 1.134 }}
-                  uiBackground={{ textureMode: 'stretch', texture: { src: `assets/images/boomerang.${getBoomerangColor()}.png` }, color: isProjectileOnCooldown() ? Color4.create(0.4, 0.4, 0.4, 0.3) : Color4.White() }} />
-              )}
-              {isServerConnected() && isProjectileOnCooldown() && getProjectileCooldownRemaining() > 0 && <Label value={`${getProjectileCooldownRemaining()}`} fontSize={78} color={WHITE} font="sans-serif" uiTransform={{ positionType: 'absolute', pointerFilter: 'none' }} />}
+            {/* Boomerang (E) — left of the native jump button */}
+            <UiEntity uiTransform={{ positionType: 'absolute', position: { bottom: 50, right: 250 }, width: AB_SIZE, height: AB_SIZE, overflow: 'visible' }}>
+              <AbilitySlot
+                id="e"
+                hint="E"
+                showHint={false}
+                size={AB_SIZE}
+                iconSrc={`assets/images/boomerang.${getBoomerangColor()}.png`}
+                iconW={(AB_ICON - 8) * 1.134}
+                iconH={(AB_ICON - 8) * 1.134}
+                showIcon={isServerConnected()}
+                dimIcon={isProjectileOnCooldown()}
+                fillFraction={projectileLoadFill()?.fraction}
+                fillColor={projectileLoadFill()?.color}
+                tooltipLabel={abilityThrowLabel()}
+                tooltipVisible={isServerConnected() && isProjectileReady()}
+                tooltipSide="left"
+                uiInputBinding={{ actions: [InputAction.IA_PRIMARY] }}
+                onMouseDown={() => { playClickSound() }}
+              />
             </UiEntity>
           </UiEntity>
         )
@@ -176,12 +201,12 @@ export function MobileLayout() {
               <Label value="×" fontSize={60 * M} color={Color4.create(0.9, 0.15, 0.15, 1)} font="sans-serif" textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
             </UiEntity>
             <UiEntity uiTransform={{ height: 52 * M, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
-              <Label value="Scoreboard" fontSize={32 * M} color={GOLD} font="sans-serif" textAlign="middle-center" />
+              <Label value={t('hud.scoreboard')} fontSize={32 * M} color={GOLD} font="sans-serif" textAlign="middle-center" />
             </UiEntity>
             <UiEntity uiTransform={{ flexGrow: 1, flexDirection: 'column' }}>
               {players.length === 0 ? (
                 <UiEntity uiTransform={{ height: 88, justifyContent: 'center', alignItems: 'center' }}>
-                  <Label value="Waiting for players..." fontSize={16 * M} color={MUTED} font="sans-serif" />
+                  <Label value={t('hud.waiting')} fontSize={16 * M} color={MUTED} font="sans-serif" />
                 </UiEntity>
               ) : players.map((p, i) => {
                 const isPlayerLeader = leaderUserId !== null && p.userId === leaderUserId
@@ -205,7 +230,6 @@ export function MobileLayout() {
       )})()}
 
       <RoundEndSplash />
-      {winConditionVisible && <HowToPlayOverlay />}
 
       {/* Mobile Status Popup */}
       {leaderboardVisible && <MobileStatusPopup />}

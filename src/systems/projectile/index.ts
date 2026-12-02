@@ -12,9 +12,11 @@ import { Vector3 } from '@dcl/sdk/math'
 import { getPlayer as getPlayerData } from '@dcl/sdk/players'
 import { triggerEmote } from '~system/RestrictedActions'
 import { PROJECTILE_COOLDOWN_SEC, PROJECTILE_LIFETIME_SEC } from '../../shared/components'
+import { readyFill } from '../../shared/abilityLoad'
 import { room } from '../../shared/messages'
 import { playErrorSound, isServerConnected } from '../clientUtils'
 import { isSpectatorMode } from '../spectatorSystem'
+import { isHelpModeActive } from '../../gameState/helpModeState'
 import { isCinematicActive } from '../../gameState/cinematicState'
 import { triggerHitFlash } from '../../gameState/hitFlashState'
 import { isDrownRespawning } from '../waterSystem'
@@ -71,6 +73,16 @@ export function getProjectileCooldownRemaining(): number {
   const elapsed = Date.now() - cooldown.lastFireTime
   const remaining = cd * 1000 - elapsed
   return remaining > 0 ? Math.ceil(remaining / 1000) : 0
+}
+
+/** 0 just thrown or in flight, 1 ready. Feeds the E-button load bar. */
+export function getProjectileReadyFill(): number {
+  return readyFill({
+    lastFireMs: cooldown.lastFireTime,
+    totalMs: (PROJECTILE_COOLDOWN_SEC + cooldown.extraCooldown) * 1000,
+    nowMs: Date.now(),
+    unavailable: isOrbitActive() || isProjectileInFlight()
+  })
 }
 
 // ── Own-red visual buffering ──
@@ -325,7 +337,7 @@ room.onMessage('orbitEnded', (data) => {
 export function triggerProjectileFromUI(): void {
   // Match the keyboard path's guards so mobile can't throw during the round-end
   // cinematic or while spectating.
-  if (isCinematicActive() || isSpectatorMode()) return
+  if (isCinematicActive() || isSpectatorMode() || isHelpModeActive()) return
   if (isDrownRespawning()) return
   // Block firing until server has synced and profile is loaded — prevents
   // stuck-in-air / stuck-sound projectiles thrown during the first few seconds
@@ -581,7 +593,7 @@ export function projectileClientSystem(dt: number): void {
 
   // Projectile key — charge on press (blue only), instant fire for other colors
   const projAction = InputAction.IA_PRIMARY
-  if (inputSystem.isTriggered(projAction, PointerEventType.PET_DOWN) && !isSpectatorMode() && !isCinematicActive() && !isDrownRespawning() && isServerConnected() && isWinsLoaded()) {
+  if (inputSystem.isTriggered(projAction, PointerEventType.PET_DOWN) && !isSpectatorMode() && !isHelpModeActive() && !isCinematicActive() && !isDrownRespawning() && isServerConnected() && isWinsLoaded()) {
     const userId = getPlayerData()?.userId
     if (!userId) return
 
@@ -687,7 +699,7 @@ export function projectileClientSystem(dt: number): void {
   }
 
   // Cancel charge if player enters spectator/cinematic/drown
-  if (charge.isCharging && (isSpectatorMode() || isCinematicActive() || isDrownRespawning())) {
+  if (charge.isCharging && (isSpectatorMode() || isHelpModeActive() || isCinematicActive() || isDrownRespawning())) {
     charge.isCharging = false
     charge.startMs = 0
     stopChargeSound()

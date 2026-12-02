@@ -1,14 +1,19 @@
 import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Layer, ZoneType } from '@stom66/dcl-ui-component-kit'
 
-import { formatCountdown, GOLD, PANEL_BG, WHITE, S, _BORDER_RADIUS } from '../../ui/uiConstants'
+import { formatCountdown, GOLD, PANEL_BG, WHITE, S, hudCornerRadius, _ROW_HEIGHT, _PADDING } from '../../ui/uiConstants'
 import { getCountdownSeconds } from '../../shared/components'
 import { isCinematicActive } from '../../gameState/cinematicState'
 import { splashState } from '../../ui/uiState'
 
+/** Same height as the top-right stats / icon column (and the scoreboard's top block). */
+const TIMER_HEIGHT = 2 * _ROW_HEIGHT + 2 * _PADDING
+
 // MARK: HudTopLayer
-// Round countdown, centered along the top. Hidden during splash/cinematic
-// or when no round is active. Turns gold in the final 10s.
+// Round countdown, centered at the very top on desktop. Height matches the
+// fixed top-right cluster (icon column + coins/wins panel = 2 row heights +
+// padding), not the full scoreboard, which grows with the player list. Hidden
+// during splash/cinematic or when no round is active. Turns gold in the final 10s.
 export class HudTopLayer extends Layer {
   constructor() {
     super({
@@ -25,30 +30,27 @@ export class HudTopLayer extends Layer {
     const seconds = getCountdownSeconds()
     const color = seconds <= 10 ? GOLD : WHITE
 
-    // Sized chip: content-driven width + comfortable padding, no border,
-    // no full-width background chrome.
     return [
       <UiEntity
         key="chip"
         uiTransform={{
-          width: 'auto',
-          height: 'auto',
+          width: S(140),
+          height: S(TIMER_HEIGHT),
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: { top: S(8), bottom: S(8), left: S(24), right: S(24) },
-          margin: { top: S(32) },
-          borderRadius: S(_BORDER_RADIUS),
+          borderRadius: hudCornerRadius(),
           borderWidth: 0,
         }}
         uiBackground={{ color: PANEL_BG }}
       >
         <Label
           value={formatCountdown(seconds)}
-          fontSize={S(34)}
+          fontSize={S(42)}
           color={color}
           font="sans-serif"
           textAlign="middle-center"
+          uiTransform={{ width: '100%', height: '100%' }}
         />
       </UiEntity>,
     ]

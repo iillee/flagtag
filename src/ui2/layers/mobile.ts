@@ -15,6 +15,7 @@ import { lightningWarningLayer } from './LightningWarningLayer'
 import { spectatorLayer } from './SpectatorLayer'
 import { serverDownLayer } from './ServerDownLayer'
 import { titleSplashLayer } from './TitleSplashLayer'
+import { tutorialPreloadLayer } from './TutorialPreloadLayer'
 
 // Mobile layer stack. MobileLayout renders the HUD + built-in overlays
 // (scoreboard, HowToPlay, RoundEndSplash). Interactive popups triggered by
@@ -30,6 +31,7 @@ import { titleSplashLayer } from './TitleSplashLayer'
 //     inside MobileLayout
 //   - uiScaleToastLayer — desktop keyboard-shortcut feedback, no mobile equivalent
 export const mobileLayers: Layer[] = [
+  tutorialPreloadLayer,
   mobileLayoutLayer,
   compassLayer,
 

@@ -6,6 +6,7 @@
  */
 import { engine, AudioSource, Transform } from '@dcl/sdk/ecs'
 import { Vector3 } from '@dcl/sdk/math'
+import { ABILITY_READY_SOUND_SRC } from '../shared/abilityReadySfx'
 
 // ── Click sound (buttons, tabs, close) ──
 const clickEntity = engine.addEntity()
@@ -66,6 +67,27 @@ export function playTickSound(): void {
     playing: true,
     loop: false,
     volume: 0.25,
+    global: true,
+  })
+}
+
+// ── Ability ready (E or F just became charged) ──
+const abilityReadyEntity = engine.addEntity()
+Transform.create(abilityReadyEntity, { position: Vector3.Zero() })
+AudioSource.create(abilityReadyEntity, {
+  audioClipUrl: ABILITY_READY_SOUND_SRC,
+  playing: false,
+  loop: false,
+  volume: 0.55,
+  global: true,
+})
+
+export function playAbilityReadySound(): void {
+  AudioSource.createOrReplace(abilityReadyEntity, {
+    audioClipUrl: ABILITY_READY_SOUND_SRC,
+    playing: true,
+    loop: false,
+    volume: 0.55,
     global: true,
   })
 }

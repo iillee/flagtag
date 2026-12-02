@@ -149,6 +149,11 @@ export const Messages = {
   requestBlessing: Schemas.Map({ t: Schemas.Int }),                                         // Client → Server (claim after ritual)
   blessingResult: Schemas.Map({ success: Schemas.Boolean, reason: Schemas.String, newBalance: Schemas.Int }),  // Server → Client
 
+  // Language preference — persisted on the per-wallet player doc (en | es | pt)
+  requestLangPreference: Schemas.Map({ t: Schemas.Int }),                    // Client → Server: request saved lang on join
+  setLangPreference: Schemas.Map({ lang: Schemas.String }),                  // Client → Server: save 'en' | 'es' | 'pt'
+  langPreference: Schemas.Map({ lang: Schemas.String }),                     // Server → Client: saved lang (only sent when set)
+
   // (flagHeartbeat removed 2026-08-19 — the last heartbeat channel. Flag state travels via
   // the CRDT Flag component plus the pickupConfirmed/dropForced fast paths only.)
 }

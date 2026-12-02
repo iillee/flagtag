@@ -2,13 +2,17 @@ import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { Background, Layer, ZoneType, getTheme } from '@stom66/dcl-ui-component-kit'
 
-import { S, GOLD, MUTED } from '../../ui/uiConstants'
+import { S, GOLD, MUTED, WHITE } from '../../ui/uiConstants'
+import { playClickSound } from '../../ui/uiSounds'
 import { cinematicState } from '../../ui/uiState'
-import { setWinConditionOverlayVisible } from '../../gameState/overlayState'
+import { beginOnboarding } from '../../gameState/flyoverState'
+import { t, getLang, setLang, LANGS, LANG_LABEL } from '../../shared/i18n'
 
 // MARK: TitleSplashLayer
-// First-load "FLAG TAG!" splash. Click anywhere to dismiss and open the win
-// condition overlay.
+// "FLAG TAG!" splash. Skipped on load: the scene starts in the tutorial with the
+// camera on the flag (see overlayState / idleFollowSystem). This layer is kept so
+// the splash can be shown again later. If it is, click-anywhere dismisses it and
+// opens the tutorial. Language can also be switched on the tutorial itself.
 export class TitleSplashLayer extends Layer {
   constructor() {
     super({
@@ -25,10 +29,18 @@ export class TitleSplashLayer extends Layer {
     const theme = getTheme()
     const dismiss = () => {
       cinematicState.titleSplashVisible = false
-      setWinConditionOverlayVisible(true)
+      beginOnboarding()
     }
 
     return [
+      // Click-anywhere backdrop. The visible panel is a SIBLING (not a child) with pointerFilter
+      // 'none', so clicks on its text fall through to the backdrop, while the language pills inside
+      // it handle their own clicks and never dismiss the splash.
+      <UiEntity
+        key="backdrop"
+        uiTransform={{ positionType: 'absolute', position: { top: 0, left: 0 }, width: '100%', height: '100%' }}
+        onMouseDown={dismiss}
+      />,
       <UiEntity
         key="wrap"
         uiTransform={{
@@ -36,22 +48,42 @@ export class TitleSplashLayer extends Layer {
           position: { top: 0, left: 0 },
           width: '100%', height: '100%',
           flexDirection: 'column', justifyContent: 'center', alignItems: 'center',
+          pointerFilter: 'none',
         }}
-        onMouseDown={dismiss}
       >
         <UiEntity
           uiTransform={{
             padding: { top: S(24), bottom: S(24), left: S(32), right: S(32) },
             flexDirection: 'column', justifyContent: 'center', alignItems: 'center',
+            pointerFilter: 'none',
           }}
         >
           <Background backgroundColor={theme.colors.body} borderRadius={theme.border.radiusLarge} />
           <Label value="FLAG TAG!" fontSize={S(72)} color={GOLD} font="sans-serif" textAlign="middle-center"
             uiTransform={{ width: S(380), height: S(88), margin: { bottom: S(12) } }} />
-          <Label value="A multiplayer keep away game!" fontSize={S(16)} color={MUTED} font="sans-serif" textAlign="middle-center"
-            uiTransform={{ width: S(300), height: S(22), margin: { bottom: S(28) } }} />
-          <Label value="Click anywhere to continue" fontSize={S(14)} color={Color4.create(1, 1, 1, 0.5)} font="sans-serif" textAlign="middle-center"
-            uiTransform={{ width: S(300), height: S(20) }} />
+          <Label value={t('title.tagline')} fontSize={S(16)} color={MUTED} font="sans-serif" textAlign="middle-center"
+            uiTransform={{ width: S(520), height: S(44), margin: { bottom: S(16) } }} />
+          <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', margin: { bottom: S(18) } }}>
+            {LANGS.map((lang) => {
+              const active = getLang() === lang
+              return (
+                <UiEntity
+                  key={`lang-${lang}`}
+                  uiTransform={{
+                    width: S(64), height: S(40), margin: { left: S(5), right: S(5) },
+                    justifyContent: 'center', alignItems: 'center', borderRadius: S(10),
+                  }}
+                  uiBackground={{ color: active ? GOLD : Color4.create(0.25, 0.25, 0.3, 1) }}
+                  onMouseDown={() => { playClickSound(); setLang(lang) }}
+                >
+                  <Label value={LANG_LABEL[lang]} fontSize={S(20)} color={active ? Color4.create(0.08, 0.08, 0.1, 1) : WHITE}
+                    font="sans-serif" textAlign="middle-center" />
+                </UiEntity>
+              )
+            })}
+          </UiEntity>
+          <Label value={t('title.continue')} fontSize={S(14)} color={Color4.create(1, 1, 1, 0.5)} font="sans-serif" textAlign="middle-center"
+            uiTransform={{ width: S(420), height: S(20) }} />
         </UiEntity>
       </UiEntity>,
     ]

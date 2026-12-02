@@ -40,6 +40,7 @@ const ALL_SOUNDS = [
   'assets/sounds/trap2.mp3',
   'assets/sounds/trumpets.mp3',
   'assets/sounds/water.mp3',
+  'assets/sounds/ability-ready.wav',
   'assets/sounds/binoculars.mp3',
   'assets/sounds/fuse.mp3',
   'assets/sounds/explode.mp3',

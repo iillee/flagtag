@@ -6,6 +6,7 @@ import { Layer, ZoneType } from '@stom66/dcl-ui-component-kit'
 import { cinematicState, creditsState, earnedState } from '../../ui/uiState'
 import { S } from '../../ui/uiConstants'
 import { CreditsScreen } from '../../ui'
+import { t } from '../../shared/i18n'
 
 // MARK: CinematicFadeLayer
 // Full-screen black fade with round-over label and (when applicable) the
@@ -42,7 +43,7 @@ export class CinematicFadeLayer extends Layer {
       children.push(
         <Label
           key="round-over"
-          value="Round Over"
+          value={t('hud.roundOver')}
           fontSize={S(52)}
           color={Color4.create(1, 0.84, 0, 1)}
           font="sans-serif"

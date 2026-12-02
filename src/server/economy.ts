@@ -1,12 +1,14 @@
 /**
  * economy.ts — Coins, wallets, upgrades, store purchases, and coin respawn system.
  */
-import { engine, GltfContainer, Transform, type Entity } from '@dcl/sdk/ecs'
+import { engine, GltfContainer, Transform, PlayerIdentityData, type Entity } from '@dcl/sdk/ecs'
 import { storageGet } from './safeStorage'
 import {
   ensurePlayerHydrated, markPlayerDirty, commitPlayerDocTx, flushDuePlayerDocs,
   clearPlayerDocState, getPlayerBlessingDate, setPlayerBlessingDate,
+  getPlayerLang, setPlayerLang,
 } from './playerDoc'
+import { parseSavedLang } from '../shared/playerLang'
 import {
   playerCoinBalances, playerUpgradeData, playerLifetimeWinsCache, playerLifetimeHoldTimeCache,
   playerBoomerangColors, deathPenaltyCooldowns, sessionDeaths,
@@ -645,6 +647,21 @@ export async function awardRoundCoins(players: { userId: string; seconds: number
 
 const DEATH_PENALTY_COINS = 10
 
+function isKnownGuest(address: string): boolean {
+  const want = address.toLowerCase()
+  for (const [, identity] of engine.getEntitiesWith(PlayerIdentityData)) {
+    if ((identity.address || '').toLowerCase() === want) {
+      return Boolean((identity as { isGuest?: boolean }).isGuest)
+    }
+  }
+  return false
+}
+
+function sendLangPreference(from: string): void {
+  const lang = getPlayerLang(from)
+  if (lang) room.send('langPreference', { lang }, { to: [from] })
+}
+
 export function registerEconomyHandlers(): void {
   room.onMessage('requestCoinPickup', (data, context) => {
     if (!context || !data.coinId) return
@@ -779,12 +796,41 @@ export function registerEconomyHandlers(): void {
     const wins = await loadPlayerLifetimeWins(from).catch(() => 0)
     const holdTime = await loadPlayerLifetimeHoldTime(from).catch(() => 0)
     room.send('upgradesResponse', { upgradesJson: serializeUpgrades(upgrades), wins, lifetimeHoldTime: holdTime }, { to: [from] })
+    sendLangPreference(from)
     console.log('[Store] Sent upgrades to', from.slice(0, 8), '- owned:', upgrades.boomerangs.join(','), 'wins:', wins, 'holdTime:', holdTime.toFixed(1))
 
     if (upgrades.equipped && upgrades.equipped !== 'r') {
       playerBoomerangColors.set(from, upgrades.equipped)
       room.send('playerColorChanged', { playerId: from, color: upgrades.equipped })
     }
+  })
+
+  room.onMessage('requestLangPreference', async (_data, context) => {
+    if (!context) return
+    const from = context.from.toLowerCase()
+    try {
+      await ensurePlayerHydrated(from)
+    } catch (err) {
+      console.error('[Lang] requestLangPreference hydration failed for', from.slice(0, 8), err)
+      return
+    }
+    sendLangPreference(from)
+  })
+
+  room.onMessage('setLangPreference', async (data, context) => {
+    if (!context) return
+    const from = context.from.toLowerCase()
+    const lang = parseSavedLang(data && data.lang)
+    if (!lang) return
+    if (isKnownGuest(from)) return
+    try {
+      await ensurePlayerHydrated(from)
+    } catch (err) {
+      console.error('[Lang] setLangPreference hydration failed for', from.slice(0, 8), err)
+      return
+    }
+    setPlayerLang(from, lang)
+    markPlayerDirty(from)
   })
 
   room.onMessage('buyBoomerang', async (data, context) => {

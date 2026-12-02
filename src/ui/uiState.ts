@@ -21,7 +21,8 @@ export const musicState = {
 // ═══════════════════════════════════════════════════════════
 export const cinematicState = {
   fadeOpacity: 0,
-  titleSplashVisible: true,
+  // The title splash is skipped: every load opens the tutorial on the flag instead.
+  titleSplashVisible: false,
   showing: false,
   roundOverVisible: false,
 }

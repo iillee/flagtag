@@ -6,7 +6,7 @@ import {
   S, WHITE, BRIGHT_WHITE, BRIGHT_GOLD, MUTED, LIGHT_GREY, GOLD,
   PANEL_BG, PANEL_BG_SEMI,
   formatCountdown,
-  _PANEL_WIDTH, _ROW_HEIGHT, _ROW_FONT, _PADDING, _BORDER_RADIUS,
+  _PANEL_WIDTH, _ROW_HEIGHT, _ROW_FONT, _PADDING, hudCornerRadius,
   _ABILITY_BTN_SIZE, _ABILITY_ICON_SIZE,
 } from '../uiConstants'
 import {
@@ -18,7 +18,7 @@ import {
   hideChestPopup,
 } from '../uiState'
 import {
-  getWinConditionOverlayVisible, setWinConditionOverlayVisible,
+  getWinConditionOverlayVisible, getHelpMenuUiVisible, setWinConditionOverlayVisible,
   getLeaderboardOverlayVisible, setLeaderboardOverlayVisible,
 
 } from '../../gameState/overlayState'
@@ -31,8 +31,8 @@ import { getLocalLifetimeWins, isWinsLoaded, getLocalUpgrades } from '../../game
 import { isSpectatorTransitioning } from '../../systems/spectatorSystem'
 import { spectatorState } from '../../shared/clientState'
 
-import { isTrapOnCooldown, getTrapCooldownRemaining } from '../../systems/trapSystem'
-import { isProjectileOnCooldown, getProjectileCooldownRemaining, getChargeFraction, getIsCharging, getBurnoutFlash } from '../../systems/projectile'
+import { isTrapOnCooldown } from '../../systems/trapSystem'
+import { isProjectileOnCooldown, getChargeFraction, getIsCharging, getBurnoutFlash } from '../../systems/projectile'
 import { isServerConnected } from '../../systems/clientUtils'
 import { getBoomerangColor } from '../../gameState/boomerangColor'
 
@@ -54,6 +54,7 @@ export function DesktopLayout() {
   const splashVisible = splashState.visible
   const cinematicShowing = cinematicState.showing
   const winConditionVisible = getWinConditionOverlayVisible()
+  const helpMenuUi = getHelpMenuUiVisible()
   const leaderboardVisible = getLeaderboardOverlayVisible()
 
   return (
@@ -61,7 +62,7 @@ export function DesktopLayout() {
       {/* Timer */}
       {!splashVisible && !isCinematicActive() && countdownSeconds > 0 && (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { top: S(14), left: 0 }, width: '100%', flexDirection: 'row', justifyContent: 'center', pointerFilter: 'none' }}>
-          <UiEntity uiTransform={{ width: S(140), height: S(2 * _ROW_HEIGHT + 2 * _PADDING), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: S(_BORDER_RADIUS) }}
+          <UiEntity uiTransform={{ width: S(140), height: S(2 * _ROW_HEIGHT + 2 * _PADDING), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: hudCornerRadius() }}
             uiBackground={{ color: PANEL_BG }}
           >
             <Label value={formatCountdown(countdownSeconds)} fontSize={S(42)} color={countdownSeconds <= 10 ? GOLD : WHITE} font="sans-serif" textAlign="middle-center" uiTransform={{ width: S(140), height: '100%' }} />
@@ -70,15 +71,15 @@ export function DesktopLayout() {
       )}
 
       <RoundEndSplash />
-      {winConditionVisible && <HowToPlayOverlay />}
+      {helpMenuUi && <HowToPlayOverlay />}
       {leaderboardVisible && <StatusPopup />}
 
       {/* Ability bar */}
-      {!cinematicShowing && !spectatorState.active && !isSpectatorTransitioning() && (
+      {!cinematicShowing && !spectatorState.active && !isSpectatorTransitioning() && !helpMenuUi && (
         <UiEntity uiTransform={{ positionType: 'absolute', position: { bottom: S(24) }, width: '100%', flexDirection: 'row', justifyContent: 'center', pointerFilter: 'none' }}>
           <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
             {/* Projectile (E) */}
-            <UiEntity uiTransform={{ width: S(_ABILITY_BTN_SIZE), height: S(_ABILITY_BTN_SIZE), flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderRadius: S(_BORDER_RADIUS), margin: { right: S(8) } }}
+            <UiEntity uiTransform={{ width: S(_ABILITY_BTN_SIZE), height: S(_ABILITY_BTN_SIZE), flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderRadius: hudCornerRadius(), margin: { right: S(8) } }}
               uiBackground={{ color: PANEL_BG_SEMI }}
             >
               <Label value="E" fontSize={S(16)} color={LIGHT_GREY} font="sans-serif" uiTransform={{ positionType: 'absolute', position: { top: S(2), left: S(8) } }} />
@@ -86,17 +87,16 @@ export function DesktopLayout() {
                 const burnout = getBurnoutFlash()
                 const cf = burnout ? 1 : getChargeFraction()
                 const inset = S(6)
-                return <UiEntity uiTransform={{ positionType: 'absolute', position: { bottom: inset, left: inset, right: inset }, height: `${Math.round(cf * 100)}%`, maxHeight: S(_ABILITY_BTN_SIZE) - inset * 2, borderRadius: S(_BORDER_RADIUS) }}
+                return <UiEntity uiTransform={{ positionType: 'absolute', position: { bottom: inset, left: inset, right: inset }, height: `${Math.round(cf * 100)}%`, maxHeight: S(_ABILITY_BTN_SIZE) - inset * 2, borderRadius: hudCornerRadius() }}
                   uiBackground={{ color: burnout ? Color4.create(1, 0.15, 0.1, 0.9) : cf >= 1.25 / 1.5 ? Color4.create(1, 0.84, 0, 0.85) : Color4.create(1, 1, 1, 0.5) }} />
               })()}
               {isServerConnected() && (
                 <UiEntity uiTransform={{ width: (S(_ABILITY_ICON_SIZE) - 6) * 1.4175, height: (S(_ABILITY_ICON_SIZE) - 6) * 1.4175, margin: { top: S(-2) }, positionType: 'absolute' }}
                   uiBackground={{ textureMode: 'stretch', texture: { src: `assets/images/boomerang.${getBoomerangColor()}.png` }, color: isProjectileOnCooldown() ? Color4.create(0.4, 0.4, 0.4, 0.3) : Color4.White() }} />
               )}
-              {isServerConnected() && isProjectileOnCooldown() && getProjectileCooldownRemaining() > 0 && <Label value={`${getProjectileCooldownRemaining()}`} fontSize={S(26)} color={WHITE} font="sans-serif" uiTransform={{ positionType: 'absolute' }} />}
             </UiEntity>
             {/* Trap (F) */}
-            <UiEntity uiTransform={{ width: S(_ABILITY_BTN_SIZE), height: S(_ABILITY_BTN_SIZE), flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderRadius: S(_BORDER_RADIUS), margin: { left: S(8) } }}
+            <UiEntity uiTransform={{ width: S(_ABILITY_BTN_SIZE), height: S(_ABILITY_BTN_SIZE), flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderRadius: hudCornerRadius(), margin: { left: S(8) } }}
               uiBackground={{ color: PANEL_BG_SEMI }}
             >
               <Label value="F" fontSize={S(16)} color={LIGHT_GREY} font="sans-serif" uiTransform={{ positionType: 'absolute', position: { top: S(2), left: S(8) } }} />
@@ -104,7 +104,6 @@ export function DesktopLayout() {
                 <UiEntity uiTransform={{ width: S(_ABILITY_ICON_SIZE) * 1.3 * 0.675 * 1.1, height: S(_ABILITY_ICON_SIZE) * 1.3 * 0.675 * 1.1, margin: { top: S(2) } }}
                   uiBackground={{ textureMode: 'stretch', texture: { src: getLocalUpgrades().equippedTrap === 'bomb' ? 'assets/images/bomb.png' : 'assets/images/banana.png' }, color: isTrapOnCooldown() ? Color4.create(0.4, 0.4, 0.4, 0.3) : Color4.White() }} />
               )}
-              {isServerConnected() && isTrapOnCooldown() && <Label value={`${getTrapCooldownRemaining()}`} fontSize={S(26)} color={WHITE} font="sans-serif" uiTransform={{ positionType: 'absolute' }} />}
             </UiEntity>
           </UiEntity>
         </UiEntity>
@@ -116,7 +115,7 @@ export function DesktopLayout() {
         <UiEntity uiTransform={{ width: S(46), height: S(2 * _ROW_HEIGHT + 2 * _PADDING), flexDirection: 'column', alignItems: 'center', margin: { right: S(4) } }}>
           {/* Music mute toggle (replaced the Status button; same toggleMusic() as the boombox, mobile button and key 2) */}
           <IconButton hoverKey="muteIcon" label="Mute" isActive={getEquippedTape() === null}
-            iconContent={<UiEntity uiTransform={{ width: S(26), height: S(26), margin: { left: S(6), right: S(-3) } }} uiBackground={{ textureMode: 'stretch', texture: { src: getEquippedTape() !== null ? 'assets/images/unmute.png' : 'assets/images/muted.png' }, color: hover.muteIcon ? GOLD : WHITE }} />}
+            iconContent={<UiEntity uiTransform={{ width: S(26), height: S(26), margin: { left: S(6), right: S(-3) }, justifyContent: 'center', alignItems: 'center' }}><UiEntity uiTransform={{ width: S(23), height: S(23) }} uiBackground={{ textureMode: 'stretch', texture: { src: getEquippedTape() !== null ? 'assets/images/unmute.png' : 'assets/images/muted.png' }, color: hover.muteIcon ? GOLD : WHITE }} /></UiEntity>}
             onClick={() => { toggleMusic() }}
           />
           <UiEntity uiTransform={{ height: S(4) }} />
@@ -134,7 +133,7 @@ export function DesktopLayout() {
           if (!earnedState.winsFrozen) earnedState.displayedWins = liveWins
           const myWins = earnedState.displayedWins ?? liveWins
           return (
-            <UiEntity uiTransform={{ width: panelW, height: panelH, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', padding: { left: S(_PADDING) }, margin: { right: S(4) }, borderRadius: S(_BORDER_RADIUS) }}
+            <UiEntity uiTransform={{ width: panelW, height: panelH, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', padding: { left: S(_PADDING) }, margin: { right: S(4) }, borderRadius: hudCornerRadius() }}
               uiBackground={{ color: PANEL_BG }}
             >
               <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -150,7 +149,7 @@ export function DesktopLayout() {
         })()}
 
         {/* Scoreboard */}
-        <UiEntity uiTransform={{ width: S(_PANEL_WIDTH), flexDirection: 'column', alignItems: 'stretch', borderRadius: S(_BORDER_RADIUS), padding: S(_PADDING) }}
+        <UiEntity uiTransform={{ width: S(_PANEL_WIDTH), flexDirection: 'column', alignItems: 'stretch', borderRadius: hudCornerRadius(), padding: S(_PADDING) }}
           uiBackground={{ color: PANEL_BG }}
         >
           <UiEntity uiTransform={{ height: S(_ROW_HEIGHT), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
