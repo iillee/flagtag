@@ -153,6 +153,8 @@ export function setMailboxStatus(msg: string) {
 export interface SplashPlayer {
   name: string
   seconds: number
+  /** Competition rank from the server (1, 1, 3 …). Tied players share a place. */
+  place: number
 }
 
 export const SPLASH_DURATION_MS = 10000

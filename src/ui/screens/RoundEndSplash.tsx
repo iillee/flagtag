@@ -9,6 +9,8 @@ import { S, GOLD, SILVER, BRONZE, LIGHT_GREY, CLOSE_GREY, PANEL_BG } from '../ui
 import { playClickSound } from '../uiSounds'
 import { splashState, cinematicState, notifyOverlayClosed } from '../uiState'
 import { t } from '../../shared/i18n'
+import { UI_FONT_BOLD } from '../../shared/uiFonts'
+
 
 export function RoundEndSplash() {
   const mobile = isMobile()
@@ -48,17 +50,16 @@ export function RoundEndSplash() {
         uiBackground={{ color: Color4.create(0.1, 0.1, 0.1, 0.6) }}
       >
         <UiEntity uiTransform={{ flexDirection: 'column', alignItems: 'center', width: '100%' }}>
-          <Label
-            value={splashPlayers.length === 1 || splashPlayers[0].seconds > (splashPlayers[1]?.seconds ?? 0)
+          <Label {...UI_FONT_BOLD}
+            value={splashPlayers.length === 1 || splashPlayers[0].place < (splashPlayers[1]?.place ?? Infinity)
               ? t('hud.wins', { name: splashPlayers[0].name })
               : t('hud.roundOver')}
             fontSize={mobile ? 42 : S(36)}
             color={GOLD}
-            font="sans-serif"
           />
           {!mobile && <UiEntity uiTransform={{ height: S(28) }} />}
           {!mobile && splashPlayers.map((p, i) => {
-            const rankColor = i === 0 ? GOLD : i === 1 ? SILVER : BRONZE
+            const rankColor = p.place === 1 ? GOLD : p.place === 2 ? SILVER : BRONZE
             return (
               <UiEntity
                 key={`splash-${i}`}
@@ -72,11 +73,11 @@ export function RoundEndSplash() {
                 }}
               >
                 <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Label value={`#${i + 1}`} fontSize={S(20)} color={rankColor} font="sans-serif" />
+                  <Label {...UI_FONT_BOLD} value={`#${p.place}`} fontSize={S(20)} color={rankColor} />
                   <UiEntity uiTransform={{ width: S(10) }} />
-                  <Label value={p.name} fontSize={S(20)} color={rankColor} font="sans-serif" />
+                  <Label {...UI_FONT_BOLD} value={p.name} fontSize={S(20)} color={rankColor} />
                 </UiEntity>
-                <Label value={`${p.seconds}`} fontSize={S(20)} color={LIGHT_GREY} font="sans-serif" />
+                <Label {...UI_FONT_BOLD} value={`${p.seconds}`} fontSize={S(20)} color={LIGHT_GREY} />
               </UiEntity>
             )
           })}

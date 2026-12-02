@@ -38,6 +38,10 @@ import { isPreview } from './analytics'
 import { buildRoundAwardPlayers } from './roundAccounting'
 import { mutateDailyLeaderboardAfterRecovery } from './leaderboardLifecycle'
 import { buildScoreRoundId } from './scoreRoundId'
+import {
+  rankRoundScores, firstPlaceFinishers, buildWinnersPayload, buildRoundPlacementProps,
+  buildPlacementEvents, buildTopPlayersProp, buildDiscordWinnerMessage,
+} from './podium'
 
 // Secret comes from the environment only — never hardcode a webhook token (public bundles).
 let ROUND_WINNER_WEBHOOK = ''
@@ -348,20 +352,18 @@ async function handleRoundEnd(endedRoundEndMs: number, nextScoreRoundId: string)
   // held the flag still receive the documented participation coin.
   const awardPlayers = buildRoundAwardPlayers(roundParticipants, secondsByPlayer)
 
-  // ── 2. Compute top 3 ──
-  const topPlayers = [...players]
-    .sort((a, b) => b.seconds - a.seconds)
-    .slice(0, 3)
-    .map(p => {
-      const pKey = p.userId.toLowerCase()
-      const storedName = playerNames.get(pKey)
-      const displayName = storedName || pKey.slice(0, 8)
-      return {
-        userId: pKey,
-        name: displayName,
-        seconds: Math.floor(p.seconds)
-      }
-    })
+  // ── 2. Compute the podium ──
+  // ONE shared ranking (podium.ts): whole seconds, ties share a place, the next place is skipped
+  // (1, 1, 3). The client payload, coin bonuses, win credit, Discord and PostHog all derive from it.
+  const nameOf = (userId: string): string => playerNames.get(userId.toLowerCase()) || userId.toLowerCase().slice(0, 8)
+  const ranked = rankRoundScores(players)
+  const firstPlace = firstPlaceFinishers(ranked)
+  const firstPlaceIds = new Set(firstPlace.map(p => p.userId))
+  // Lowest raw score among the winners: lets the leaderboard helpers (which skip anyone below
+  // their `maxSeconds` argument) credit every first-place finisher, including whole-second ties.
+  const winnerFloorSeconds = firstPlace.length > 0 ? Math.min(...firstPlace.map(p => p.seconds)) : 0
+  // Stage / splash payload: at most 3 entries, each with its true place.
+  const topPlayers = buildWinnersPayload(ranked, nameOf)
   const winnersJson = JSON.stringify(topPlayers)
 
   // Everything read above belongs to the ending round. Switch the authoritative
@@ -472,7 +474,7 @@ async function handleRoundEnd(endedRoundEndMs: number, nextScoreRoundId: string)
   console.log('[Server] 🍄 Mushrooms respawned for new round')
 
   for (const p of topPlayers) {
-    console.log('[Server] Top player:', p.name, '-', p.seconds, 'seconds')
+    console.log('[Server] Top player:', `#${p.place}`, p.name, '-', p.seconds, 'seconds')
   }
 
   // ══════════════════════════════════════════════════════════════════════
@@ -526,7 +528,7 @@ async function handleRoundEnd(endedRoundEndMs: number, nextScoreRoundId: string)
       maxSeconds > 0
         ? async () => {
             const dailyEntries = parseLeaderboardJson(LeaderboardState.getOrNull(leaderboardEntity)?.json)
-            incrementLeaderboardWins(dailyEntries, players, maxSeconds)
+            incrementLeaderboardWins(dailyEntries, firstPlace, winnerFloorSeconds)
             const dailyJson = JSON.stringify(dailyEntries)
             await persistLeaderboard(dailyJson)
             LeaderboardState.getMutable(leaderboardEntity).json = dailyJson
@@ -541,7 +543,7 @@ async function handleRoundEnd(endedRoundEndMs: number, nextScoreRoundId: string)
   if (maxSeconds > 0) {
     try {
       // Serialized with name patches so neither read-modify-write can overwrite the other.
-      await incrementAllTimeLeaderboardWins(players, maxSeconds)
+      await incrementAllTimeLeaderboardWins(firstPlace, winnerFloorSeconds)
     } catch (err) { console.error('[Server] ❌ All-time leaderboard update failed:', err) }
   }
 
@@ -551,7 +553,7 @@ async function handleRoundEnd(endedRoundEndMs: number, nextScoreRoundId: string)
   // linearly with player count (safeStorage caps the fan-out). Order INSIDE a
   // pipeline still matters — the stats push must read post-update values.
   await Promise.all(players.map(async (p) => {
-    if (maxSeconds > 0 && p.seconds >= maxSeconds) {
+    if (firstPlaceIds.has(p.userId.toLowerCase())) {
       try {
         const newWins = await addPlayerLifetimeWin(p.userId)
         console.log('[LifetimeWins] Player', p.userId.slice(0, 8), 'now has', newWins, 'lifetime wins')
@@ -571,16 +573,10 @@ async function handleRoundEnd(endedRoundEndMs: number, nextScoreRoundId: string)
     } catch (err) { console.error('[Server] Round-end stats send failed for', p.userId.slice(0, 8), err) }
   }))
 
-  // ── 8. Discord webhook: announce round winner(s) ──
-  if (maxSeconds > 0) {
-    const winners = players.filter(p => p.seconds >= maxSeconds)
-    if (winners.length > 0) {
-      const label = winners.length > 1 ? '🏆 Tie between' : '🏆 Winner:'
-      const content = `\`[${matchId}]\` ${label} ${winners.map(w => {
-        const key = w.userId.toLowerCase()
-        const name = playerNames.get(key) || key.slice(0, 8)
-        return `**${name}** (${w.userId})`
-      }).join(' & ')}`
+  // ── 8. Discord webhook: announce round winner(s) (everyone sharing 1st place) ──
+  {
+    const content = buildDiscordWinnerMessage(matchId, ranked, nameOf)
+    if (content) {
       if (!ROUND_WINNER_WEBHOOK || isPreview) { /* webhook not configured or preview */ }
       else fetch(ROUND_WINNER_WEBHOOK, {
         method: 'POST',
@@ -593,24 +589,35 @@ async function handleRoundEnd(endedRoundEndMs: number, nextScoreRoundId: string)
   }
 
   // ── 9. Track round completion in PostHog ──
+  // Existing properties are unchanged for untied rounds. New flat placement properties
+  // (first_/second_/third_ name, wallet, seconds, tied, count + scorer_count, participant_count)
+  // feed the podium dashboard; round_placement is one event per podium finisher.
+  const roundEndUtc = new Date(endedRoundEndMs).toISOString()
+  const placementInput = { matchId, roundEndUtc, ranked, nameOf, participantCount: awardPlayers.length }
   capture('flagtag-server', 'round_ended', {
     match_id: matchId,
-    round_end_utc: new Date(endedRoundEndMs).toISOString(),
+    round_end_utc: roundEndUtc,
     player_count: players.length,
     max_hold_seconds: Math.floor(maxSeconds),
+    // First-place finisher (the first of them when tied); first_name / first_wallet list ALL tied winners.
     winner_name: topPlayers[0]?.name ?? null,
     winner_id: topPlayers[0]?.userId ?? null,
-    top_players: topPlayers.map(p => ({ name: p.name, seconds: p.seconds })),
+    // Every podium finisher (more than 3 when places are shared), each with place and wallet.
+    top_players: buildTopPlayersProp(ranked, nameOf),
+    ...buildRoundPlacementProps(placementInput),
     lifetime_hold_times: players.filter(p => p.seconds > 0).map(p => {
       const pKey = p.userId.toLowerCase()
       return {
         userId: pKey,
-        name: playerNames.get(pKey) || pKey.slice(0, 8),
+        name: nameOf(pKey),
         round_seconds: p.seconds,
         lifetime_seconds: playerLifetimeHoldTimeCache.get(pKey) ?? 0
       }
     })
   })
+  for (const ev of buildPlacementEvents(placementInput)) {
+    capture(ev.distinctId, 'round_placement', ev.properties)
+  }
 }
 
 // ── Message handlers ──

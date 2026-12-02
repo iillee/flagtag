@@ -443,21 +443,24 @@ export function setupCinematicSystem(): void {
     const localPlayer = getPlayer()
     const localUserId = localPlayer?.userId?.toLowerCase() ?? ''
 
-    let topPlayers: Array<{ userId: string; seconds: number }> = []
+    // Stage entries arrive best-first with their shared `place` (ties share a place: 1, 1, 3).
+    // There are only three podium spots, so the entry's list index picks the spot and its
+    // `place` picks the emote (every 1st-place finisher cheers, the others clap).
+    let topPlayers: Array<{ userId: string; seconds: number; place: number }> = []
     if (data.winnersJson) {
       try {
-        const parsed = JSON.parse(data.winnersJson) as Array<{ userId?: string; seconds: number }>
-        topPlayers = parsed.filter(d => d.userId && d.seconds > 0).map(d => ({ userId: d.userId!.toLowerCase(), seconds: d.seconds }))
+        const parsed = JSON.parse(data.winnersJson) as Array<{ userId?: string; seconds: number; place?: number }>
+        topPlayers = parsed
+          .filter(d => d.userId && d.seconds > 0)
+          .map((d, i) => ({ userId: d.userId!.toLowerCase(), seconds: d.seconds, place: typeof d.place === 'number' && d.place >= 1 ? d.place : i + 1 }))
       } catch { /* ignore */ }
     }
 
-    const place1 = topPlayers[0]?.userId ?? null
-    const place2 = topPlayers[1]?.userId ?? null
-    const place3 = topPlayers[2]?.userId ?? null
-    isWinnerLocalPlayer = !!(place1 && place1 === localUserId)
-    const isSecondPlace = !!(place2 && place2 === localUserId)
-    const isThirdPlace = !!(place3 && place3 === localUserId)
-    isPodiumPlayer = isWinnerLocalPlayer || isSecondPlace || isThirdPlace
+    const localStageIndex = localUserId ? topPlayers.findIndex(p => p.userId === localUserId) : -1
+    const localStageSpot = localStageIndex >= 0 && localStageIndex < 3 ? localStageIndex : -1
+    const localPlace = localStageSpot >= 0 ? topPlayers[localStageSpot].place : 0
+    isWinnerLocalPlayer = localPlace === 1
+    isPodiumPlayer = localStageSpot >= 0
     noScorersRound = topPlayers.length === 0
 
     // Snapshot scores for cinematic scoreboard (fallback if pre-fade missed)
@@ -508,19 +511,15 @@ export function setupCinematicSystem(): void {
     const setupDelay = alreadyPreFaded ? 50 : FADE_IN_DUR * 1000 + 50
     setTimeout(() => {
       if (isPodiumPlayer) {
-        if (isWinnerLocalPlayer) {
-          const pos = { x: 387.57, y: 67.51, z: 313.65 }
-          void movePlayerTo({ newRelativePosition: pos, cameraTarget: GREEN_CUBE })
-          waitForGroundedEmote('handsair', pos)
-        } else if (isSecondPlace) {
-          const pos = { x: 388.97, y: 66.85, z: 314.87 }
-          void movePlayerTo({ newRelativePosition: pos, cameraTarget: GREEN_CUBE })
-          waitForGroundedEmote('clap', pos)
-        } else if (isThirdPlace) {
-          const pos = { x: 386.25, y: 66.16, z: 312.57 }
-          void movePlayerTo({ newRelativePosition: pos, cameraTarget: GREEN_CUBE })
-          waitForGroundedEmote('clap', pos)
-        }
+        // Podium spots by list order: centre (red), right (gold), left (blue).
+        const STAGE_POSITIONS = [
+          { x: 387.57, y: 67.51, z: 313.65 },
+          { x: 388.97, y: 66.85, z: 314.87 },
+          { x: 386.25, y: 66.16, z: 312.57 },
+        ]
+        const pos = STAGE_POSITIONS[localStageSpot]
+        void movePlayerTo({ newRelativePosition: pos, cameraTarget: GREEN_CUBE })
+        waitForGroundedEmote(localPlace === 1 ? 'handsair' : 'clap', pos)
       }
       // Audience already teleported by pre-fade; skip if not podium + pre-faded
       if (!alreadyPreFaded && !isPodiumPlayer) {

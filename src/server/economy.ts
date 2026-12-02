@@ -23,6 +23,7 @@ import {
   ROUND_PARTICIPATION_COINS, ROUND_PLACEMENT_BONUS, COINS_PER_HOLD_SECOND, MAX_COINS,
   coinIdFromPosition,
 } from '../shared/coins'
+import { computeRoundAwards } from './podium'
 import { INTERIOR_COIN_LOCATIONS } from '../shared/coinLocations'
 import {
   coinRespawnTimerAfterRollback,
@@ -601,44 +602,43 @@ export function coinServerSystem(dt: number): void {
 export async function awardRoundCoins(players: { userId: string; seconds: number }[]): Promise<void> {
   if (players.length === 0) return
 
-  const sorted = [...players].sort((a, b) => b.seconds - a.seconds)
+  // Placement follows the shared round ranking (podium.ts): whole seconds, ties share a place,
+  // the next place is skipped — so 1st/1st/3rd pays 5/5/1, never 5/3 to two tied players.
+  const awards = computeRoundAwards(players, {
+    participationCoins: ROUND_PARTICIPATION_COINS,
+    placementBonus: ROUND_PLACEMENT_BONUS,
+    coinsPerHoldSecond: COINS_PER_HOLD_SECOND
+  })
 
   // All players concurrently: connected players award from memory instantly, and
   // disconnected mid-round players need a ~2s re-hydration each — running those
   // serially would stretch round end by 2s per departed player. safeStorage caps
   // the resulting fan-out.
-  await Promise.all(sorted.map(async (p, i) => {
-    let coins = ROUND_PARTICIPATION_COINS
-
-    coins += Math.floor(p.seconds * COINS_PER_HOLD_SECOND)
-
-    if (i < ROUND_PLACEMENT_BONUS.length && p.seconds > 0) {
-      coins += ROUND_PLACEMENT_BONUS[i]
-    }
+  await Promise.all(awards.map(async (a) => {
+    const coins = a.total
 
     if (coins > 0) {
       // Isolate per player: one player's failed hydration (strict load rejects on
       // storage failure) must not abort awards for anyone else.
       let newBalance: number
       try {
-        newBalance = await serializePerPlayer(p.userId, () => addPlayerCoins(p.userId, coins))
+        newBalance = await serializePerPlayer(a.userId, () => addPlayerCoins(a.userId, coins))
       } catch (err) {
-        console.error('[Coins] Round award failed for', p.userId.slice(0, 8), err)
+        console.error('[Coins] Round award failed for', a.userId.slice(0, 8), err)
         return
       }
-      room.send('walletBalance', { playerId: p.userId, coins: newBalance }, { to: [p.userId] })
-      const holdTimeCoins = Math.floor(p.seconds * COINS_PER_HOLD_SECOND)
-      const placementBonus = (i < ROUND_PLACEMENT_BONUS.length && p.seconds > 0) ? ROUND_PLACEMENT_BONUS[i] : 0
+      room.send('walletBalance', { playerId: a.userId, coins: newBalance }, { to: [a.userId] })
       room.send('roundCoinsEarned', {
-        playerId: p.userId,
+        playerId: a.userId,
         total: coins,
         participation: ROUND_PARTICIPATION_COINS,
-        holdTime: holdTimeCoins,
-        placement: placementBonus,
-        rank: i + 1,
+        holdTime: a.holdTimeCoins,
+        placement: a.placementBonus,
+        // Shared place among scorers (1, 1, 3 …); 0 for players who did not score.
+        rank: a.place,
         newBalance
-      }, { to: [p.userId] })
-      console.log('[Coins] Awarded', coins, 'coins to', p.userId.slice(0, 8), '(new balance:', newBalance, ')')
+      }, { to: [a.userId] })
+      console.log('[Coins] Awarded', coins, 'coins to', a.userId.slice(0, 8), '(new balance:', newBalance, ')')
     }
   }))
 }

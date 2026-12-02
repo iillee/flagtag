@@ -215,10 +215,12 @@ export function registerUiSystems() {
           splashState.hideTime = now + SPLASH_DURATION_MS
 
           try {
-            const serverData = JSON.parse(timer.roundWinnerJson) as Array<{ userId?: string; name: string; seconds: number }>
-            splashState.players = serverData.slice(0, 3).map(p => ({
+            const serverData = JSON.parse(timer.roundWinnerJson) as Array<{ userId?: string; name: string; seconds: number; place?: number }>
+            // `place` is the server's shared rank (ties share a place); older payloads fall back to list order.
+            splashState.players = serverData.slice(0, 3).map((p, i) => ({
               name: (p.userId ? getKnownPlayerName(p.userId) : null) || p.name,
               seconds: p.seconds,
+              place: typeof p.place === 'number' && p.place >= 1 ? p.place : i + 1,
             }))
             splashState.winnerUserId = (serverData.length > 0 && serverData[0].userId) ? serverData[0].userId : null
           } catch {
