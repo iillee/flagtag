@@ -1,6 +1,7 @@
 import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { Background, Layer, ZoneType, getTheme } from '@stom66/dcl-ui-component-kit'
+import { UI_FONT_BOLD, UI_FONT_BODY } from '../../shared/uiFonts'
 
 import { S, GOLD, MUTED, WHITE } from '../../ui/uiConstants'
 import { playClickSound } from '../../ui/uiSounds'
@@ -59,9 +60,9 @@ export class TitleSplashLayer extends Layer {
           }}
         >
           <Background backgroundColor={theme.colors.body} borderRadius={theme.border.radiusLarge} />
-          <Label value="FLAG TAG!" fontSize={S(72)} color={GOLD} font="sans-serif" textAlign="middle-center"
+          <Label {...UI_FONT_BOLD} value="FLAG TAG!" fontSize={S(72)} color={GOLD} textAlign="middle-center"
             uiTransform={{ width: S(380), height: S(88), margin: { bottom: S(12) } }} />
-          <Label value={t('title.tagline')} fontSize={S(16)} color={MUTED} font="sans-serif" textAlign="middle-center"
+          <Label {...UI_FONT_BODY} value={t('title.tagline')} fontSize={S(16)} color={MUTED} textAlign="middle-center"
             uiTransform={{ width: S(520), height: S(44), margin: { bottom: S(16) } }} />
           <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', margin: { bottom: S(18) } }}>
             {LANGS.map((lang) => {
@@ -76,13 +77,12 @@ export class TitleSplashLayer extends Layer {
                   uiBackground={{ color: active ? GOLD : Color4.create(0.25, 0.25, 0.3, 1) }}
                   onMouseDown={() => { playClickSound(); setLang(lang) }}
                 >
-                  <Label value={LANG_LABEL[lang]} fontSize={S(20)} color={active ? Color4.create(0.08, 0.08, 0.1, 1) : WHITE}
-                    font="sans-serif" textAlign="middle-center" />
+                  <Label {...UI_FONT_BOLD} value={LANG_LABEL[lang]} fontSize={S(20)} color={active ? Color4.create(0.08, 0.08, 0.1, 1) : WHITE} textAlign="middle-center" />
                 </UiEntity>
               )
             })}
           </UiEntity>
-          <Label value={t('title.continue')} fontSize={S(14)} color={Color4.create(1, 1, 1, 0.5)} font="sans-serif" textAlign="middle-center"
+          <Label {...UI_FONT_BODY} value={t('title.continue')} fontSize={S(14)} color={Color4.create(1, 1, 1, 0.5)} textAlign="middle-center"
             uiTransform={{ width: S(420), height: S(20) }} />
         </UiEntity>
       </UiEntity>,

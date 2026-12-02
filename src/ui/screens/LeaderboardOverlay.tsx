@@ -14,6 +14,7 @@ import { getCoinBalance, isCoinBalanceLoaded } from '../../systems/coinPickupSys
 import { getLocalLifetimeWins, isWinsLoaded, getLocalUpgrades } from '../../gameState/playerUpgradeState'
 import { getBoomerangColor } from '../../gameState/boomerangColor'
 import { blessingState } from '../uiState'
+import { UI_FONT_BOLD, UI_FONT_SYMBOL } from '../../shared/uiFonts'
 
 
 const CLOSE_HOVER = Color4.create(0.85, 0.85, 0.9, 1)
@@ -33,15 +34,15 @@ export function StatusPopup() {
 
   const sectionHeader = (title: string, first = false) => (
     <UiEntity uiTransform={{ width: '100%', height: S(first ? 32 : 42), flexDirection: 'row', alignItems: 'flex-end', padding: { left: S(4) } }}>
-      <Label value={title} fontSize={S(SEC)} color={GOLD} font="sans-serif" textAlign="middle-left" />
+      <Label {...UI_FONT_BOLD} value={title} fontSize={S(SEC)} color={GOLD} textAlign="middle-left" />
     </UiEntity>
   )
   const iconRow = (label: string, value: string, iconSrc: string, valueColor: Color4 = WHITE, iconColor: Color4 = Color4.White(), iconScale: number = 1) => {
     const icoSize = Math.round(SI * iconScale)
     return (
       <UiEntity uiTransform={{ width: '100%', height: S(SR), flexDirection: 'row', alignItems: 'center', padding: { left: S(12), right: S(12) } }}>
-        <Label value={label} fontSize={S(SF)} color={GREY} font="sans-serif" uiTransform={{ flexGrow: 1, height: S(SR) }} textAlign="middle-left" />
-        <Label value={value} fontSize={S(SF)} color={valueColor} font="sans-serif" uiTransform={{ height: S(SR), margin: { right: S(6) } }} textAlign="middle-right" />
+        <Label {...UI_FONT_BOLD} value={label} fontSize={S(SF)} color={GREY} uiTransform={{ flexGrow: 1, height: S(SR) }} textAlign="middle-left" />
+        <Label {...UI_FONT_BOLD} value={value} fontSize={S(SF)} color={valueColor} uiTransform={{ height: S(SR), margin: { right: S(6) } }} textAlign="middle-right" />
         <UiEntity uiTransform={{ width: S(icoSize), height: S(icoSize) }} uiBackground={{ textureMode: 'stretch', texture: { src: iconSrc }, color: iconColor }} />
       </UiEntity>
     )
@@ -73,14 +74,14 @@ export function StatusPopup() {
       >
         {/* Header with title and close button */}
         <UiEntity uiTransform={{ flexDirection: 'row', width: '100%', height: S(44), alignItems: 'center', margin: { bottom: S(10) } }}>
-          <Label value="Status" fontSize={S(32)} color={GOLD} font="sans-serif" uiTransform={{ flexGrow: 1 }} />
+          <Label {...UI_FONT_BOLD} value="Status" fontSize={S(32)} color={GOLD} uiTransform={{ flexGrow: 1 }} />
           <UiEntity
             uiTransform={{ width: S(44), height: S(44), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: S(6) }}
             onMouseEnter={() => { hover.closeLeaderboard = true }}
             onMouseLeave={() => { hover.closeLeaderboard = false }}
             onMouseDown={() => { playClickSound(); setLeaderboardOverlayVisible(false); hover.closeLeaderboard = false; notifyOverlayClosed() }}
           >
-            <Label value="×" fontSize={S(38)} color={hover.closeLeaderboard ? CLOSE_HOVER : CLOSE_GREY} font="sans-serif" />
+            <Label {...UI_FONT_SYMBOL} value="×" fontSize={S(38)} color={hover.closeLeaderboard ? CLOSE_HOVER : CLOSE_GREY} />
           </UiEntity>
         </UiEntity>
 

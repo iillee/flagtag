@@ -14,6 +14,8 @@ import { getPlayer } from '@dcl/sdk/players'
 import { executeTask, TouchScreenControls, InputAction } from '@dcl/sdk/ecs'
 import { isMobile } from '@dcl/sdk/platform'
 import { room } from './shared/messages'
+import { UI_FONT_BOLD, UI_FONT_BODY, UI_FONT_SYMBOL } from './shared/uiFonts'
+
 
 // State & infrastructure
 
@@ -73,14 +75,12 @@ import { DeathOverlay } from './ui/components/DeathOverlay'
 // Screens
 import { ChestPopup } from './ui/screens/ChestPopup'
 
-
 // Layouts
 import { DesktopLayout } from './ui/layouts/DesktopLayout'
 import { MobileLayout } from './ui/layouts/MobileLayout'
 import { USE_NEW_UI, setupUi2 } from './ui2'
 import { t } from './shared/i18n'
 import { beginOnboarding } from './gameState/flyoverState'
-
 
 // ═══════════════════════════════════════════════════════════
 // RE-EXPORTS — stable public API for other files
@@ -226,7 +226,7 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
           onMouseDown={() => {}}
         >
           {cinematicState.roundOverVisible && (
-            <Label value={t('hud.roundOver')} fontSize={mobile ? 64 : S(52)} color={Color4.create(1, 0.84, 0, 1)} font="sans-serif" />
+            <Label {...UI_FONT_BOLD} value={t('hud.roundOver')} fontSize={mobile ? 64 : S(52)} color={Color4.create(1, 0.84, 0, 1)} />
           )}
           {(noScorersCreditsVisible || (nextRoundStartingVisible && !cinematicShowing)) && (
             <CreditsScreen
@@ -251,10 +251,10 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
             <UiEntity uiTransform={{ positionType: 'absolute', width: '100%', position: { top: '18%' }, flexDirection: 'column', alignItems: 'center', pointerFilter: 'none' }}>
               <UiEntity uiTransform={{ padding: { top: mobile ? 24 : S(18), bottom: mobile ? 24 : S(18), left: mobile ? 40 : S(32), right: mobile ? 40 : S(32) }, flexDirection: 'column', alignItems: 'center', borderRadius: mobile ? 16 : S(12) }}
                 uiBackground={{ color: Color4.create(0, 0, 0, 0.6 * opacity) }}>
-                <Label value="Receiving the blessing of..." fontSize={mobile ? 52 : S(34)} color={goldFaded} font="sans-serif" />
+                <Label {...UI_FONT_BODY} value="Receiving the blessing of..." fontSize={mobile ? 52 : S(34)} color={goldFaded} />
                 <UiEntity uiTransform={{ height: mobile ? 14 : S(12) }} />
                 {blessingState.lineIndex >= 0 && CREDIT_LINES.slice(0, blessingState.lineIndex + 1).map((line, i) => (
-                  <Label key={i} value={line} fontSize={mobile ? 32 : S(20)} color={greyFaded} font="sans-serif" uiTransform={{ margin: { top: mobile ? 6 : S(4) } }} />
+                  <Label {...UI_FONT_BODY} key={i} value={line} fontSize={mobile ? 32 : S(20)} color={greyFaded} uiTransform={{ margin: { top: mobile ? 6 : S(4) } }} />
                 ))}
               </UiEntity>
             </UiEntity>
@@ -272,17 +272,17 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
               uiBackground={{ color: PANEL_BG }}
             >
               {blessingState.failedMessage ? (
-                <Label value={blessingState.failedMessage} fontSize={mobile ? 36 : S(24)} color={MUTED} font="sans-serif" />
+                <Label {...UI_FONT_BODY} value={blessingState.failedMessage} fontSize={mobile ? 36 : S(24)} color={MUTED} />
               ) : blessingState.alreadyUsed ? (
-                <Label value="You have already received the blessing today" fontSize={mobile ? 36 : S(24)} color={MUTED} font="sans-serif" />
+                <Label {...UI_FONT_BODY} value="You have already received the blessing today" fontSize={mobile ? 36 : S(24)} color={MUTED} />
               ) : (
                 <UiEntity uiTransform={{ flexDirection: 'column', alignItems: 'center' }}>
-                  <Label value="Blessing Received!" fontSize={mobile ? 56 : S(38)} color={GOLD} font="sans-serif" />
+                  <Label {...UI_FONT_BOLD} value="Blessing Received!" fontSize={mobile ? 56 : S(38)} color={GOLD} />
                   <UiEntity uiTransform={{ height: mobile ? 16 : S(12) }} />
                   <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
                     <UiEntity uiTransform={{ width: mobile ? 40 : S(36), height: mobile ? 40 : S(36), margin: { right: mobile ? 10 : S(8) } }}
                       uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/coin.png' }, color: Color4.White() }} />
-                    <Label value="+6" fontSize={mobile ? 72 : S(50)} color={GOLD} font="sans-serif" />
+                    <Label {...UI_FONT_BOLD} value="+6" fontSize={mobile ? 72 : S(50)} color={GOLD} />
                   </UiEntity>
                   {/* Flying coins */}
                   {(() => {
@@ -325,13 +325,13 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
                 onMouseLeave={() => { hover.closeServerDown = false }}
                 onMouseDown={() => { playClickSound(); serverDownState.dismissedAt = Date.now(); serverDownState.visible = false; hover.closeServerDown = false }}
               >
-                <Label value="×" fontSize={76} color={hover.closeServerDown ? Color4.create(1, 0.4, 0.4, 1) : Color4.create(0.9, 0.15, 0.15, 1)} font="sans-serif" textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
+                <Label {...UI_FONT_SYMBOL} value="×" fontSize={76} color={hover.closeServerDown ? Color4.create(1, 0.4, 0.4, 1) : Color4.create(0.9, 0.15, 0.15, 1)} textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
               </UiEntity>
             ) : (
               <CloseButton hoverKey="closeServerDown" onClose={() => { serverDownState.dismissedAt = Date.now(); serverDownState.visible = false }} />
             )}
-            <Label value="Server Disconnected" fontSize={mobile ? 64 : S(32)} color={GOLD} font="sans-serif" uiTransform={{ margin: { bottom: mobile ? 20 : S(8) } }} />
-            <Label value={`all players please leave scene\nfor 5 minutes while server resets`} fontSize={mobile ? 32 : S(18)} color={LIGHT_GREY} font="sans-serif" uiTransform={{ width: mobile ? '95%' : S(380), height: mobile ? 96 : S(48) }} textAlign="middle-center" />
+            <Label {...UI_FONT_BOLD} value="Server Disconnected" fontSize={mobile ? 64 : S(32)} color={GOLD} uiTransform={{ margin: { bottom: mobile ? 20 : S(8) } }} />
+            <Label {...UI_FONT_BODY} value={`all players please leave scene\nfor 5 minutes while server resets`} fontSize={mobile ? 32 : S(18)} color={LIGHT_GREY} uiTransform={{ width: mobile ? '95%' : S(380), height: mobile ? 96 : S(48) }} textAlign="middle-center" />
           </UiEntity>
         </UiEntity>
       )}
@@ -353,9 +353,9 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
               topOffset={mobile ? -22 : undefined}
               rightOffset={mobile ? -5 : undefined}
             />
-            <Label value="Leave a Message" fontSize={mobile ? mb(42) : S(28)} color={Color4.create(0.2, 0.6, 1, 1)} font="sans-serif" uiTransform={{ margin: { bottom: mobile ? mb(8) : S(8) } }} />
-            <Label value="Leave feedback, report a bug, or just say hi!" fontSize={mobile ? mb(24) : S(16)} color={LIGHT_GREY} uiTransform={{ margin: { top: mobile ? mb(6) : S(4), bottom: mobile ? mb(16) : S(12) }, width: mobile ? '95%' : S(420), height: mobile ? mb(65) : S(28) }} textAlign="middle-center" />
-            <Input
+            <Label {...UI_FONT_BOLD} value="Leave a Message" fontSize={mobile ? mb(42) : S(28)} color={Color4.create(0.2, 0.6, 1, 1)} uiTransform={{ margin: { bottom: mobile ? mb(8) : S(8) } }} />
+            <Label {...UI_FONT_BODY} value="Leave feedback, report a bug, or just say hi!" fontSize={mobile ? mb(24) : S(16)} color={LIGHT_GREY} uiTransform={{ margin: { top: mobile ? mb(6) : S(4), bottom: mobile ? mb(16) : S(12) }, width: mobile ? '95%' : S(420), height: mobile ? mb(65) : S(28) }} textAlign="middle-center" />
+            <Input {...UI_FONT_BODY}
               placeholder="Type your message..."
               fontSize={mobile ? mb(22) : S(15)}
               color={Color4.White()}
@@ -370,9 +370,9 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
               uiBackground={{ color: Color4.create(0.2, 0.6, 1, 1) }}
               onMouseDown={() => { sendFeedback() }}
             >
-              <Label value="Send" fontSize={mobile ? mb(24) : S(18)} color={Color4.White()} uiTransform={{ width: '100%', height: '100%' }} textAlign="middle-center" />
+              <Label {...UI_FONT_BOLD} value="Send" fontSize={mobile ? mb(24) : S(18)} color={Color4.White()} uiTransform={{ width: '100%', height: '100%' }} textAlign="middle-center" />
             </UiEntity>
-            {getMailboxStatus() ? <Label value={getMailboxStatus()} fontSize={mobile ? mb(16) : S(13)} color={LIGHT_GREY} font="sans-serif" uiTransform={{ margin: { top: mobile ? mb(12) : S(12) }, width: mobile ? '95%' : S(360) }} textAlign="middle-center" /> : null}
+            {getMailboxStatus() ? <Label {...UI_FONT_BODY} value={getMailboxStatus()} fontSize={mobile ? mb(16) : S(13)} color={LIGHT_GREY} uiTransform={{ margin: { top: mobile ? mb(12) : S(12) }, width: mobile ? '95%' : S(360) }} textAlign="middle-center" /> : null}
           </UiEntity>
         </UiEntity>
         )
@@ -386,8 +386,8 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
             uiBackground={{ color: PANEL_BG }}
           >
             <CloseButton hoverKey="closeWinCondition" onClose={() => { hideGravestonePopup(); notifyOverlayClosed() }} topOffset={mobile ? -25 : undefined} rightOffset={mobile ? -5 : undefined} />
-            <Label value="Here Lies" fontSize={mobile ? 38 : S(24)} color={LIGHT_GREY} font="sans-serif" uiTransform={{ margin: { top: mobile ? 12 : S(8) } }} />
-            <Label value="Schneeflocke1" fontSize={mobile ? 42 : S(28)} color={WHITE} font="sans-serif" uiTransform={{ margin: { top: mobile ? 8 : S(4), bottom: mobile ? 12 : S(8) } }} />
+            <Label {...UI_FONT_BOLD} value="Here Lies" fontSize={mobile ? 38 : S(24)} color={LIGHT_GREY} uiTransform={{ margin: { top: mobile ? 12 : S(8) } }} />
+            <Label {...UI_FONT_BOLD} value="Schneeflocke1" fontSize={mobile ? 42 : S(28)} color={WHITE} uiTransform={{ margin: { top: mobile ? 8 : S(4), bottom: mobile ? 12 : S(8) } }} />
           </UiEntity>
         </UiEntity>
       )}
@@ -396,7 +396,6 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
       {show('chest') && popupState.chest && <ChestPopup />}
 
       {/* Boombox / Tape popup */}
-
 
       {/* Progress bars */}
       {show('drownBar') && isDrownBarVisible() && <DrownBar />}
@@ -407,7 +406,7 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
         <UiEntity uiTransform={{ positionType: 'absolute', position: { bottom: S(140), left: '50%' }, margin: { left: S(-80) }, width: S(160), height: S(32), flexDirection: 'row', justifyContent: 'center', alignItems: 'center', borderRadius: S(8), pointerFilter: 'none' }}
           uiBackground={{ color: PANEL_BG }}
         >
-          <Label value={`UI: ${getUIScaleLabel()}`} fontSize={S(16)} color={WHITE} font="sans-serif" />
+          <Label {...UI_FONT_BOLD} value={`UI: ${getUIScaleLabel()}`} fontSize={S(16)} color={WHITE} />
         </UiEntity>
       )}
 
@@ -423,7 +422,7 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
                 uiBackground={{ color: Color4.create(0.15, 0.1, 0.05, 0.92) }}
                 onMouseDown={() => { requestManualDrop() }}
               >
-                <Label value={t('lightning.dropMobile')} fontSize={38} color={Color4.create(1, 0.9, 0.3, 1)} font="sans-serif" />
+                <Label {...UI_FONT_BOLD} value={t('lightning.dropMobile')} fontSize={38} color={Color4.create(1, 0.9, 0.3, 1)} />
               </UiEntity>
             </UiEntity>
           ) : (
@@ -431,7 +430,7 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
               <UiEntity uiTransform={{ padding: { top: S(10), bottom: S(10), left: S(20), right: S(20) }, borderRadius: S(10) }}
                 uiBackground={{ color: Color4.create(0.1, 0.1, 0.15, 0.9) }}
               >
-                <Label value={t('lightning.dropDesktop')} fontSize={S(24)} color={Color4.create(1, 0.9, 0.3, 1)} font="sans-serif" />
+                <Label {...UI_FONT_BOLD} value={t('lightning.dropDesktop')} fontSize={S(24)} color={Color4.create(1, 0.9, 0.3, 1)} />
               </UiEntity>
             </UiEntity>
           )
@@ -459,9 +458,9 @@ export function PlayerListUi({ sections }: { sections?: PlayerListUiSection[] } 
           <UiEntity uiTransform={{ padding: { top: s(24), bottom: s(24), left: s(32), right: s(32) }, borderRadius: radius, flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}
             uiBackground={{ color: PANEL_BG }}
           >
-            <Label value="FLAG TAG!" fontSize={s(72)} color={GOLD} font="sans-serif" textAlign="middle-center" uiTransform={{ width: s(380), height: s(88), margin: { bottom: s(12) } }} />
-            <Label value={t('title.tagline')} fontSize={s(16)} color={MUTED} font="sans-serif" textAlign="middle-center" uiTransform={{ width: s(300), height: s(22), margin: { bottom: s(28) } }} />
-            <Label value={t('title.continue')} fontSize={s(14)} color={Color4.create(1, 1, 1, 0.5)} font="sans-serif" textAlign="middle-center" uiTransform={{ width: s(300), height: s(20) }} />
+            <Label {...UI_FONT_BOLD} value="FLAG TAG!" fontSize={s(72)} color={GOLD} textAlign="middle-center" uiTransform={{ width: s(380), height: s(88), margin: { bottom: s(12) } }} />
+            <Label {...UI_FONT_BODY} value={t('title.tagline')} fontSize={s(16)} color={MUTED} textAlign="middle-center" uiTransform={{ width: s(300), height: s(22), margin: { bottom: s(28) } }} />
+            <Label {...UI_FONT_BODY} value={t('title.continue')} fontSize={s(14)} color={Color4.create(1, 1, 1, 0.5)} textAlign="middle-center" uiTransform={{ width: s(300), height: s(20) }} />
           </UiEntity>
         </UiEntity>
         )
@@ -512,7 +511,7 @@ function SpectatorHUD({ mobile }: { mobile: boolean }) {
               >
                 <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
                   {isCarrier && <UiEntity uiTransform={{ width: sm(16), height: sm(16), margin: { right: sm(4) } }} uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/flag-icon-white.png' }, color: GOLD }} />}
-                  <Label value={p.name} fontSize={sm(18)} color={isSelected ? TAB_ACTIVE : LIGHT_GREY} font="sans-serif" />
+                  <Label {...UI_FONT_BOLD} value={p.name} fontSize={sm(18)} color={isSelected ? TAB_ACTIVE : LIGHT_GREY} />
                 </UiEntity>
               </UiEntity>
             )
@@ -542,7 +541,7 @@ function SpectatorHUD({ mobile }: { mobile: boolean }) {
                   }
                 }}
               >
-                <Label value={m.label} fontSize={isExit ? sm(60) : sm(26)} color={isExit ? Color4.create(0.9, 0.15, 0.15, 1) : (isActive ? Color4.Black() : Color4.White())} font="sans-serif" uiTransform={isExit ? { margin: { top: sm(-12) } } : undefined} />
+                <Label {...(isExit ? UI_FONT_SYMBOL : UI_FONT_BOLD)} value={m.label} fontSize={isExit ? sm(60) : sm(26)} color={isExit ? Color4.create(0.9, 0.15, 0.15, 1) : (isActive ? Color4.Black() : Color4.White())} uiTransform={isExit ? { margin: { top: sm(-12) } } : undefined} />
               </UiEntity>
             )
           })}
@@ -565,7 +564,7 @@ function SpectatorHUD({ mobile }: { mobile: boolean }) {
                   >
                     <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
                       {isCarrier && <UiEntity uiTransform={{ width: S(14), height: S(14), margin: { right: S(4) } }} uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/flag-icon-white.png' }, color: GOLD }} />}
-                      <Label value={p.name} fontSize={S(15)} color={isSelected ? TAB_ACTIVE : LIGHT_GREY} font="sans-serif" />
+                      <Label {...UI_FONT_BOLD} value={p.name} fontSize={S(15)} color={isSelected ? TAB_ACTIVE : LIGHT_GREY} />
                     </UiEntity>
                   </UiEntity>
                 )
@@ -597,7 +596,7 @@ function SpectatorHUD({ mobile }: { mobile: boolean }) {
                       }
                     }}
                   >
-                    <Label value={m.label} fontSize={S(14)} color={isActive ? Color4.Black() : Color4.White()} font="sans-serif" />
+                    <Label {...UI_FONT_BOLD} value={m.label} fontSize={S(14)} color={isActive ? Color4.Black() : Color4.White()} />
                   </UiEntity>
                 )
               })}
@@ -609,12 +608,12 @@ function SpectatorHUD({ mobile }: { mobile: boolean }) {
                 onMouseLeave={() => { hover.closeSpectator = false }}
                 onMouseDown={() => { playClickSound(); exitSpectatorMode(); hover.closeSpectator = false }}
               >
-                <Label value="×" fontSize={S(28)} color={hover.closeSpectator ? Color4.create(1, 0.4, 0.4, 1) : Color4.create(0.9, 0.15, 0.15, 1)} font="sans-serif" textAlign="middle-center" uiTransform={{ width: '100%', height: '100%', margin: { top: S(-4), left: S(2) } }} />
+                <Label {...UI_FONT_SYMBOL} value="×" fontSize={S(28)} color={hover.closeSpectator ? Color4.create(1, 0.4, 0.4, 1) : Color4.create(0.9, 0.15, 0.15, 1)} textAlign="middle-center" uiTransform={{ width: '100%', height: '100%', margin: { top: S(-4), left: S(2) } }} />
               </UiEntity>
             </UiEntity>
 
             {/* Controls hint */}
-            <Label value={controlsHint} fontSize={S(12)} color={Color4.create(1, 1, 1, 0.6)} font="sans-serif" />
+            <Label {...UI_FONT_BODY} value={controlsHint} fontSize={S(12)} color={Color4.create(1, 1, 1, 0.6)} />
           </UiEntity>
         </UiEntity>
       )}
@@ -636,9 +635,9 @@ export function CreditsScreen({ activeRoundEarnings, earnedUiPhase, earnedCoinsF
       {/* No earnings fallback */}
       {!activeRoundEarnings && (
         <UiEntity uiTransform={{ flexDirection: 'column', alignItems: 'center' }}>
-          <Label value={t('hud.roundOver')} fontSize={mobile ? 72 : S(46)} color={GOLD} font="sans-serif" />
+          <Label {...UI_FONT_BOLD} value={t('hud.roundOver')} fontSize={mobile ? 72 : S(46)} color={GOLD} />
           <UiEntity uiTransform={{ height: mobile ? 16 : S(12) }} />
-          <Label value={t('hud.noCoins')} fontSize={mobile ? 38 : S(24)} color={MUTED} font="sans-serif" />
+          <Label {...UI_FONT_BODY} value={t('hud.noCoins')} fontSize={mobile ? 38 : S(24)} color={MUTED} />
         </UiEntity>
       )}
 
@@ -648,18 +647,18 @@ export function CreditsScreen({ activeRoundEarnings, earnedUiPhase, earnedCoinsF
           <UiEntity uiTransform={{ width: mobile ? 420 : S(320), padding: { top: mobile ? 20 : S(22), bottom: mobile ? 24 : S(28), left: mobile ? 24 : S(18), right: mobile ? 24 : S(18) }, flexDirection: 'column', alignItems: 'center' }}
             uiBackground={{ textureMode: 'nine-slices', texture: { src: 'assets/images/rounded-outline.png' }, textureSlices: { top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 }, color: Color4.White() }}
           >
-            <Label value={t('hud.youEarned')} fontSize={mobile ? 56 : S(46)} color={GOLD} font="sans-serif" />
+            <Label {...UI_FONT_BOLD} value={t('hud.youEarned')} fontSize={mobile ? 56 : S(46)} color={GOLD} />
             <UiEntity uiTransform={{ height: mobile ? 16 : S(18) }} />
             <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
               <UiEntity uiTransform={{ width: mobile ? 48 : S(48), height: mobile ? 48 : S(48), margin: { right: mobile ? 14 : S(14) } }}
                 uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/coin.png' }, color: Color4.White() }} />
-              <Label value={`+${activeRoundEarnings.total}`} fontSize={mobile ? 76 : S(62)} color={GOLD} font="sans-serif" />
+              <Label {...UI_FONT_BOLD} value={`+${activeRoundEarnings.total}`} fontSize={mobile ? 76 : S(62)} color={GOLD} />
             </UiEntity>
             <UiEntity uiTransform={{ height: mobile ? 20 : S(20) }} />
-            <Label value={t('hud.participation', { n: activeRoundEarnings.participation })} fontSize={mobile ? 34 : S(21)} color={LIGHT_GREY} font="sans-serif" />
-            {activeRoundEarnings.holdTime > 0 && <Label value={t('hud.holdTime', { n: activeRoundEarnings.holdTime })} fontSize={mobile ? 34 : S(21)} color={LIGHT_GREY} font="sans-serif" />}
-            {activeRoundEarnings.placement > 0 && <Label value={t(activeRoundEarnings.rank === 1 ? 'hud.place1' : activeRoundEarnings.rank === 2 ? 'hud.place2' : 'hud.place3', { n: activeRoundEarnings.placement })} fontSize={mobile ? 34 : S(21)} color={activeRoundEarnings.rank === 1 ? GOLD : activeRoundEarnings.rank === 2 ? SILVER : BRONZE} font="sans-serif" />}
-            {activeRoundEarnings.rank === 1 && <Label value={t('hud.winningFlag')} fontSize={mobile ? 34 : S(21)} color={GOLD} font="sans-serif" />}
+            <Label {...UI_FONT_BODY} value={t('hud.participation', { n: activeRoundEarnings.participation })} fontSize={mobile ? 34 : S(21)} color={LIGHT_GREY} />
+            {activeRoundEarnings.holdTime > 0 && <Label {...UI_FONT_BODY} value={t('hud.holdTime', { n: activeRoundEarnings.holdTime })} fontSize={mobile ? 34 : S(21)} color={LIGHT_GREY} />}
+            {activeRoundEarnings.placement > 0 && <Label {...UI_FONT_BODY} value={t(activeRoundEarnings.rank === 1 ? 'hud.place1' : activeRoundEarnings.rank === 2 ? 'hud.place2' : 'hud.place3', { n: activeRoundEarnings.placement })} fontSize={mobile ? 34 : S(21)} color={activeRoundEarnings.rank === 1 ? GOLD : activeRoundEarnings.rank === 2 ? SILVER : BRONZE} />}
+            {activeRoundEarnings.rank === 1 && <Label {...UI_FONT_BODY} value={t('hud.winningFlag')} fontSize={mobile ? 34 : S(21)} color={GOLD} />}
           </UiEntity>
 
           {/* Flying coins */}
@@ -695,7 +694,7 @@ export function CreditsScreen({ activeRoundEarnings, earnedUiPhase, earnedCoinsF
       )}
 
       {!mobile && creditsCountdown > 0 && (
-        <Label value={t('hud.nextRound', { n: Math.ceil(creditsCountdown) })} fontSize={S(26)} color={GOLD} font="sans-serif" uiTransform={{ positionType: 'absolute', position: { bottom: '3%' }, width: '100%', justifyContent: 'center' }} />
+        <Label {...UI_FONT_BOLD} value={t('hud.nextRound', { n: Math.ceil(creditsCountdown) })} fontSize={S(26)} color={GOLD} uiTransform={{ positionType: 'absolute', position: { bottom: '3%' }, width: '100%', justifyContent: 'center' }} />
       )}
     </UiEntity>
   )

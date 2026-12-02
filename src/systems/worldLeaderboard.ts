@@ -12,6 +12,8 @@ import {
 import { Vector3, Quaternion, Color4 } from '@dcl/sdk/math'
 import { getLeaderboardEntries, getAllTimeLeaderboardEntries } from '../gameState/roundsWon'
 import { registerThrottled } from './systemManager'
+import { WORLD_FONT_BOLD } from '../shared/uiFonts'
+
 
 // ── Board config ──
 // Pulled 0.5m perpendicular (sideways) from the wall surface
@@ -63,6 +65,7 @@ export function setupWorldLeaderboard(): void {
     parent: parentEntity,
   })
   TextShape.create(titleEntity, {
+    ...WORLD_FONT_BOLD,
     text: 'LEADERBOARD',
     fontSize: 6,
     textColor: GOLD,
@@ -103,17 +106,20 @@ export function setupWorldLeaderboard(): void {
 
     const rank = engine.addEntity()
     Transform.create(rank, { position: Vector3.create(COL_RANK_X, y, 0.08), parent: parentEntity })
-    TextShape.create(rank, { ...baseProps, text: '' })
+    TextShape.create(rank, {
+    ...WORLD_FONT_BOLD, ...baseProps, text: '' })
     rankEntities.push(rank)
 
     const name = engine.addEntity()
     Transform.create(name, { position: Vector3.create(COL_NAME_X, y, 0.08), parent: parentEntity })
-    TextShape.create(name, { ...baseProps, text: '' })
+    TextShape.create(name, {
+    ...WORLD_FONT_BOLD, ...baseProps, text: '' })
     nameEntities.push(name)
 
     const wins = engine.addEntity()
     Transform.create(wins, { position: Vector3.create(COL_WINS_X, y, 0.08), parent: parentEntity })
-    TextShape.create(wins, { ...baseProps, text: '' })
+    TextShape.create(wins, {
+    ...WORLD_FONT_BOLD, ...baseProps, text: '' })
     winsEntities.push(wins)
   }
 
@@ -131,6 +137,7 @@ export function setupWorldLeaderboard(): void {
   pageLabel = engine.addEntity()
   Transform.create(pageLabel, { position: Vector3.create(0, NAV_Y, 0.08), parent: parentEntity })
   TextShape.create(pageLabel, {
+    ...WORLD_FONT_BOLD,
     text: '',
     fontSize: 2.5,
     textColor: MUTED,
@@ -179,6 +186,7 @@ function createTabButton(label: string, localPos: Vector3, isActive: boolean): {
     parent: box,
   })
   TextShape.create(labelEnt, {
+    ...WORLD_FONT_BOLD,
     text: label,
     fontSize: 4,
     textColor: isActive ? GOLD : MUTED,
@@ -208,6 +216,7 @@ function createNavButton(arrow: string, localPos: Vector3): { box: Entity; label
     parent: box,
   })
   TextShape.create(labelEnt, {
+    ...WORLD_FONT_BOLD,
     text: arrow,
     fontSize: 4,
     textColor: WHITE,

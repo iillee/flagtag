@@ -1,7 +1,9 @@
+import * as fs from 'fs'
+import * as path from 'path'
 import { STRINGS, LANGS } from '../src/shared/i18n'
-import { TUTORIAL_CARDS } from '../src/shared/tutorialCards'
+import { TUTORIAL_CARDS, tutorialBodyCopies } from '../src/shared/tutorialCards'
 import {
-  TL, tutorialMetrics, tutorialBodyFont, tutorialSkinnyBody, BODY_PILL, estimatedLines, balancedTwoLineTitle, tutorialBadgeLabelH, tutorialBadgeTopPad, tutorialTitleTop, tutorialCloseInset, tutorialBadgeLeft, tutorialBadgeBoxW, navWidth, navChevronSize,
+  TL, tutorialMetrics, tutorialBodyFont, tutorialSkinnyBody, tutorialBodySlotHeight, BODY_PILL, estimatedLines, wrapMetrics, balancedTwoLineTitle, tutorialBadgeLabelH, tutorialBadgeTopPad, tutorialTitleTop, tutorialCloseInset, tutorialBadgeLeft, tutorialBadgeBoxW, navWidth, navChevronSize,
   iconGroupSize, iconGroupScale
 } from '../src/shared/tutorialLayout'
 
@@ -387,10 +389,68 @@ describe('tutorial copy length', () => {
 
   it('has / SECOND under +1 PT on card 1 in every language', () => {
     expect(STRINGS['tutorial.c1.perSecond'].en).toBe('/ SECOND')
-    expect(STRINGS['tutorial.c1.perSecond'].es).toBe('/ SEGUNDO')
-    expect(STRINGS['tutorial.c1.perSecond'].pt).toBe('/ SEGUNDO')
+    // ES/PT drop the slash: "/ SEGUNDO" wrapped with the slash on its own line.
+    expect(STRINGS['tutorial.c1.perSecond'].es).toBe('SEGUNDO')
+    expect(STRINGS['tutorial.c1.perSecond'].pt).toBe('SEGUNDO')
     const textItem = TUTORIAL_CARDS[0].rows[0].items.find((it) => it.kind === 'text')
     expect(textItem && textItem.kind === 'text' && textItem.subKey).toBe('tutorial.c1.perSecond')
+    if (textItem && textItem.kind === 'text') {
+      expect(textItem.w).toBeGreaterThanOrEqual(180)
+      const subFont = textItem.subFont ?? Math.round(textItem.font * 0.5)
+      for (const lang of LANGS) {
+        const sub = STRINGS['tutorial.c1.perSecond'][lang]
+        expect(sub.includes('/ ') || !sub.includes('/')).toBe(true)
+        expect(estimatedLines(sub, subFont, textItem.w, 0.85, 0.4)).toBe(1)
+      }
+    }
+  })
+
+  it('sizes the body pill so a conservative rewrap cannot overflow onto a hidden line', () => {
+    for (const c of CANVASES) {
+      const m = M(c)
+      const bodies = c.mobile ? BODY_KEYS : TUTORIAL_CARDS.map((card) => card.body)
+      for (const lang of LANGS) {
+        for (const key of bodies) {
+          const text = STRINGS[key][lang]
+          const pill = tutorialSkinnyBody(text, m.bodyW, m.bodyFont, BODY_PILL.lineHeight, !!c.mobile, m.scale)
+          const inner = Math.max(1, pill.width - 2 * pill.padX)
+          const conservative = wrapMetrics(text, pill.font, inner, BODY_PILL.bodyGlyph, BODY_PILL.space)
+          expect({ canvas: c.name, lang, key, lines: conservative.lines }).toEqual({
+            canvas: c.name, lang, key, lines: expect.any(Number)
+          })
+          // The Label height covers every line a rewrap at the Label's width predicts.
+          expect(conservative.lines).toBeLessThanOrEqual(pill.lines)
+        }
+      }
+    }
+  })
+
+  it('reserves a constant bottom slot so the help strip does not jump between cards or languages', () => {
+    const copies = tutorialBodyCopies()
+    expect(copies.length).toBeGreaterThan(0)
+    for (const c of CANVASES) {
+      const m = M(c)
+      const slot = tutorialBodySlotHeight(copies, m.bodyW, m.bodyFont, BODY_PILL.lineHeight, !!c.mobile, m.scale)
+      const floor = 2 * Math.max(1, Math.ceil(Math.max(1, Math.round(m.bodyFont * m.scale)) * BODY_PILL.lineHeight)) + 2 * Math.max(1, Math.round(BODY_PILL.padY * m.scale))
+      expect(slot).toBeGreaterThanOrEqual(floor)
+      const heights = new Set<number>()
+      for (const lang of LANGS) {
+        for (const card of TUTORIAL_CARDS) {
+          const keys = [card.body, ...(card.bodyMobile ? [card.bodyMobile] : [])]
+          for (const key of keys) {
+            const pill = tutorialSkinnyBody(STRINGS[key][lang], m.bodyW, m.bodyFont, BODY_PILL.lineHeight, !!c.mobile, m.scale)
+            expect(pill.height).toBeLessThanOrEqual(slot)
+            heights.add(tutorialBodySlotHeight(copies, m.bodyW, m.bodyFont, BODY_PILL.lineHeight, !!c.mobile, m.scale))
+          }
+        }
+      }
+      expect([...heights]).toEqual([slot])
+    }
+    const howto = fs.readFileSync(path.join(__dirname, '../src/ui/screens/HowToPlay.tsx'), 'utf8')
+    expect(howto).toContain('tutorialBodySlotHeight(tutorialBodyCopies()')
+    expect(howto).toContain('padding: { bottom: u(TL.bottomMargin + m.gap) + bodySlotH }')
+    expect(howto).toContain('u(m.panelH) + u(TL.bottomMargin + m.gap) + bodySlotH + u(40)')
+    expect(howto).not.toContain('Math.max(u(m.footerH), bodyPill.height)')
   })
 
   it('has the card 3 prize copy in every language', () => {

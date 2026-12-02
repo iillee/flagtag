@@ -22,6 +22,8 @@ import type { BoomerangColor } from '../../gameState/boomerangColor'
 import { getEquippedTape, setEquippedTape, getAllTapes, resetMusicPosition } from './boomboxState'
 import { AudioSource } from '@dcl/sdk/ecs'
 import { musicEntity } from '../../systems/musicSetup'
+import { UI_FONT_BOLD, UI_FONT_BODY } from '../../shared/uiFonts'
+
 
 // ── State ──
 
@@ -157,7 +159,7 @@ export function ChestPopup() {
         />
 
         {/* Title */}
-        <Label value="Chest" fontSize={mobile ? m(38) : S(32)} color={GOLD} font="sans-serif"
+        <Label {...UI_FONT_BOLD} value="Chest" fontSize={mobile ? m(38) : S(32)} color={GOLD}
           uiTransform={{ margin: { bottom: mobile ? m(4) : S(4) } }} />
 
         {/* Wallet row */}
@@ -167,11 +169,11 @@ export function ChestPopup() {
         }}>
           <UiEntity uiTransform={{ width: mobile ? m(20) : S(18), height: mobile ? m(20) : S(18), margin: { right: mobile ? m(5) : S(5) } }}
             uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/coin.png' }, color: Color4.White() }} />
-          <Label value={isCoinBalanceLoaded() ? `${coins}` : '--'} fontSize={mobile ? m(22) : S(18)} color={GOLD} font="sans-serif"
+          <Label {...UI_FONT_BOLD} value={isCoinBalanceLoaded() ? `${coins}` : '--'} fontSize={mobile ? m(22) : S(18)} color={GOLD}
             uiTransform={{ margin: { right: mobile ? m(20) : S(20) } }} />
           <UiEntity uiTransform={{ width: mobile ? m(20) : S(20), height: mobile ? m(20) : S(20), margin: { right: mobile ? m(5) : S(5) } }}
             uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/flag-icon-white.png' }, color: GOLD }} />
-          <Label value={isWinsLoaded() ? `${lifetimeWins}` : '--'} fontSize={mobile ? m(22) : S(18)} color={GOLD} font="sans-serif" />
+          <Label {...UI_FONT_BOLD} value={isWinsLoaded() ? `${lifetimeWins}` : '--'} fontSize={mobile ? m(22) : S(18)} color={GOLD} />
         </UiEntity>
 
         {/* Tab bar */}
@@ -203,7 +205,7 @@ export function ChestPopup() {
                 onMouseLeave={() => { if (hoveredTab === tab.id) hoveredTab = null }}
                 onMouseDown={() => { playClickSound(); activeTab = tab.id; hoveredItemId = null }}
               >
-                <Label value={tab.label} fontSize={mobile ? m(17) : S(14)} color={textColor} font="sans-serif"
+                <Label {...UI_FONT_BOLD} value={tab.label} fontSize={mobile ? m(17) : S(14)} color={textColor}
                   uiTransform={{ pointerFilter: 'none' }} />
               </UiEntity>
             )
@@ -233,7 +235,7 @@ export function ChestPopup() {
                   }}
                   uiBackground={{ color: EMPTY_SLOT_BG }}
                 >
-                  <Label value="?" fontSize={mobile ? m(36) : S(32)} color={GREY} font="sans-serif"
+                  <Label {...UI_FONT_BOLD} value="?" fontSize={mobile ? m(36) : S(32)} color={GREY}
                     uiTransform={{ pointerFilter: 'none' }} />
                 </UiEntity>
               )
@@ -293,18 +295,18 @@ export function ChestPopup() {
                 />
 
                 {/* Item name */}
-                <Label value={item.label} fontSize={mobile ? m(18) : S(16)} color={equipped ? GOLD : owned ? LIGHT_GREY : GREY}
+                <Label {...UI_FONT_BOLD} value={item.label} fontSize={mobile ? m(18) : S(16)} color={equipped ? GOLD : owned ? LIGHT_GREY : GREY}
                   uiTransform={{ margin: { top: mobile ? m(4) : S(4) }, pointerFilter: 'none' }} />
 
                 {/* Author (music only) */}
                 {musicItem && (
-                  <Label value={musicItem.author} fontSize={mobile ? m(14) : S(12)} color={GREY}
+                  <Label {...UI_FONT_BODY} value={musicItem.author} fontSize={mobile ? m(14) : S(12)} color={GREY}
                     uiTransform={{ margin: { top: mobile ? m(1) : S(1) }, pointerFilter: 'none' }} />
                 )}
 
                 {/* Status / Price area */}
                 {owned ? (
-                  <Label
+                  <Label {...UI_FONT_BOLD}
                     value={equipped ? 'Equipped' : 'Equip'}
                     fontSize={mobile ? m(16) : S(14)}
                     color={equipped ? GOLD : LIGHT_GREY}
@@ -316,7 +318,7 @@ export function ChestPopup() {
                       <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', margin: { bottom: mobile ? m(3) : S(3) }, pointerFilter: 'none' }}>
                         <UiEntity uiTransform={{ width: mobile ? m(14) : S(14), height: mobile ? m(14) : S(14), margin: { right: mobile ? m(4) : S(3) }, pointerFilter: 'none' }}
                           uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/coin.png' }, color: canAfford ? Color4.White() : Color4.create(0.5, 0.5, 0.5, 1) }} />
-                        <Label value={`${item.coinCost}`} fontSize={mobile ? m(16) : S(14)} color={canAfford ? GOLD : RED_DIM}
+                        <Label {...UI_FONT_BOLD} value={`${item.coinCost}`} fontSize={mobile ? m(16) : S(14)} color={canAfford ? GOLD : RED_DIM}
                           uiTransform={{ pointerFilter: 'none' }} />
                       </UiEntity>
                     )}
@@ -324,12 +326,12 @@ export function ChestPopup() {
                       <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', margin: { bottom: mobile ? m(3) : S(3) }, pointerFilter: 'none' }}>
                         <UiEntity uiTransform={{ width: mobile ? m(13) : S(12), height: mobile ? m(13) : S(12), margin: { right: mobile ? m(3) : S(3) }, pointerFilter: 'none' }}
                           uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/flag-icon-white.png' }, color: hasFlags ? GOLD : Color4.create(0.5, 0.5, 0.5, 1) }} />
-                        <Label value={`${Math.min(lifetimeWins, item.flagsRequired)}/${item.flagsRequired}`} fontSize={mobile ? m(15) : S(14)} color={hasFlags ? GOLD : RED_DIM}
+                        <Label {...UI_FONT_BOLD} value={`${Math.min(lifetimeWins, item.flagsRequired)}/${item.flagsRequired}`} fontSize={mobile ? m(15) : S(14)} color={hasFlags ? GOLD : RED_DIM}
                           uiTransform={{ pointerFilter: 'none' }} />
                       </UiEntity>
                     )}
                     {canBuy && (
-                      <Label
+                      <Label {...UI_FONT_BOLD}
                         value={pending ? '...' : 'Buy'}
                         fontSize={mobile ? m(17) : S(14)}
                         color={pending ? GREY : BRIGHT_WHITE}
@@ -349,7 +351,7 @@ export function ChestPopup() {
 
         {/* Buy error */}
         {buyError ? (
-          <Label value={buyError} fontSize={mobile ? m(17) : S(14)} color={CORAL_RED}
+          <Label {...UI_FONT_BODY} value={buyError} fontSize={mobile ? m(17) : S(14)} color={CORAL_RED}
             uiTransform={{ margin: { top: mobile ? m(10) : S(10) } }} />
         ) : null}
       </UiEntity>

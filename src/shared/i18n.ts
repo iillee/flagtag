@@ -25,6 +25,8 @@ export const STRINGS = {
   'ui.close': { en: 'Close', es: 'Cerrar', pt: 'Fechar' },
   'ui.next': { en: 'Next', es: 'Siguiente', pt: 'Próximo' },
   'ui.back': { en: 'Back', es: 'Atrás', pt: 'Voltar' },
+  'ui.start': { en: 'Start', es: 'Empezar', pt: 'Começar' },
+  'ui.start.short': { en: 'Start', es: 'Jugar', pt: 'Jogar' },
 
   // ── Title splash ──
   'title.tagline': {
@@ -49,7 +51,7 @@ export const STRINGS = {
     es: 'Cada segundo con la bandera suma 1 punto. ¡Gana quien la tenga más tiempo al final de la ronda de 5 minutos!',
     pt: 'Cada segundo com a bandeira vale 1 ponto. Quem segurar mais tempo no fim da rodada de 5 minutos vence!'
   },
-  'tutorial.c1.perSecond': { en: '/ SECOND', es: '/ SEGUNDO', pt: '/ SEGUNDO' },
+  'tutorial.c1.perSecond': { en: '/ SECOND', es: 'SEGUNDO', pt: 'SEGUNDO' },
 
   'tutorial.c2.title': {
     en: 'Use Weapons to Steal the Flag',

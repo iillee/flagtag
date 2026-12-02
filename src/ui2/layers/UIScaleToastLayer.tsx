@@ -1,5 +1,7 @@
 import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Background, Layer, ZoneType, getTheme } from '@stom66/dcl-ui-component-kit'
+import { UI_FONT_BOLD } from '../../shared/uiFonts'
+
 
 import { S, getUIScaleLabel } from '../../ui/uiConstants'
 import { getUIScaleFlash } from '../../ui/uiState'
@@ -33,7 +35,7 @@ export class UIScaleToastLayer extends Layer {
         }}
       >
         <Background backgroundColor={theme.colors.body} borderRadius={S(8)} />
-        <Label value={`UI: ${getUIScaleLabel()}`} fontSize={S(16)} color={theme.colors.light} font="sans-serif" />
+        <Label {...UI_FONT_BOLD} value={`UI: ${getUIScaleLabel()}`} fontSize={S(16)} color={theme.colors.light} />
       </UiEntity>,
     ]
   }

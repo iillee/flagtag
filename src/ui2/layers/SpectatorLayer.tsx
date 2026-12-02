@@ -2,6 +2,8 @@ import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { isMobile } from '@dcl/sdk/platform'
 import { Layer, ZoneType } from '@stom66/dcl-ui-component-kit'
+import { UI_FONT_BOLD, UI_FONT_BODY, UI_FONT_SYMBOL } from '../../shared/uiFonts'
+
 
 import { S, GOLD, LIGHT_GREY } from '../../ui/uiConstants'
 import { hover } from '../../ui/uiState'
@@ -105,7 +107,7 @@ export class SpectatorLayer extends Layer {
                   >
                     <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
                       {isCarrier && <UiEntity uiTransform={{ width: S(14), height: S(14), margin: { right: S(4) } }} uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/flag-icon-white.png' }, color: GOLD }} />}
-                      <Label value={p.name} fontSize={S(15)} color={isSelected ? TAB_ACTIVE : LIGHT_GREY} font="sans-serif" />
+                      <Label {...UI_FONT_BOLD} value={p.name} fontSize={S(15)} color={isSelected ? TAB_ACTIVE : LIGHT_GREY} />
                     </UiEntity>
                   </UiEntity>
                 )
@@ -135,7 +137,7 @@ export class SpectatorLayer extends Layer {
                       }
                     }}
                   >
-                    <Label value={m.label} fontSize={S(14)} color={isActive ? Color4.Black() : Color4.White()} font="sans-serif" />
+                    <Label {...UI_FONT_BOLD} value={m.label} fontSize={S(14)} color={isActive ? Color4.Black() : Color4.White()} />
                   </UiEntity>
                 )
               })}
@@ -146,12 +148,12 @@ export class SpectatorLayer extends Layer {
                 onMouseLeave={() => { hover.closeSpectator = false }}
                 onMouseDown={() => { playClickSound(); exitSpectatorMode(); hover.closeSpectator = false }}
               >
-                <Label value="×" fontSize={S(28)} color={hover.closeSpectator ? Color4.create(1, 0.4, 0.4, 1) : Color4.create(0.9, 0.15, 0.15, 1)} font="sans-serif" textAlign="middle-center"
+                <Label {...UI_FONT_SYMBOL} value="×" fontSize={S(28)} color={hover.closeSpectator ? Color4.create(1, 0.4, 0.4, 1) : Color4.create(0.9, 0.15, 0.15, 1)} textAlign="middle-center"
                   uiTransform={{ width: '100%', height: '100%', margin: { top: S(-4), left: S(2) } }} />
               </UiEntity>
             </UiEntity>
 
-            <Label value={CONTROLS_HINT} fontSize={S(12)} color={Color4.create(1, 1, 1, 0.6)} font="sans-serif" />
+            <Label {...UI_FONT_BODY} value={CONTROLS_HINT} fontSize={S(12)} color={Color4.create(1, 1, 1, 0.6)} />
           </UiEntity>
         </UiEntity>
       </UiEntity>

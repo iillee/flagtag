@@ -1,6 +1,8 @@
 import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { Layer, ZoneType } from '@stom66/dcl-ui-component-kit'
+import { UI_FONT_BOLD, UI_FONT_BODY } from '../../shared/uiFonts'
+
 
 import { S, GOLD, LIGHT_GREY } from '../../ui/uiConstants'
 import { blessingState, CREDIT_LINES } from '../../ui/uiState'
@@ -44,10 +46,10 @@ export class BlessingLayer extends Layer {
             }}
             uiBackground={{ color: Color4.create(0, 0, 0, 0.6 * opacity) }}
           >
-            <Label value="Receiving the blessing of..." fontSize={S(34)} color={goldFaded} font="sans-serif" />
+            <Label {...UI_FONT_BODY} value="Receiving the blessing of..." fontSize={S(34)} color={goldFaded} />
             <UiEntity uiTransform={{ height: S(12) }} />
             {blessingState.lineIndex >= 0 && CREDIT_LINES.slice(0, blessingState.lineIndex + 1).map((line, i) => (
-              <Label key={`bless-line-${i}`} value={line} fontSize={S(20)} color={greyFaded} font="sans-serif"
+              <Label {...UI_FONT_BOLD} key={`bless-line-${i}`} value={line} fontSize={S(20)} color={greyFaded}
                 uiTransform={{ margin: { top: S(4) } }} />
             ))}
           </UiEntity>

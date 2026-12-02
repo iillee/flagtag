@@ -82,3 +82,53 @@ export function cardSlideX(
     done: p >= 1
   }
 }
+
+/** Next-to-Start pill expansion on the last help card. */
+export const START_NAV_SEC = 0.25
+/** Keep this many canvas px between the expanded Start button and the screen edge. */
+export const START_NAV_EDGE_PAD_PX = 8
+
+/**
+ * Animate the Start-button width factor from `from` to `to` (0 = Next chevron, 1 = square Start).
+ * Uses easeOutCubic over START_NAV_SEC so expand and shrink feel the same.
+ */
+export function startNavProgress(from: number, to: number, elapsedSec: number): number {
+  const p = easeOutCubic(elapsedSec / START_NAV_SEC)
+  return lerp(from, to, p)
+}
+
+/**
+ * Largest width the right nav can grow to, in design units: a square of the strip
+ * height (`navH`), capped so the extra width still fits in the right-hand margin
+ * of a centered strip (the left edge of the Next pill stays put).
+ */
+export function startNavTargetWidth(
+  navW: number,
+  navH: number,
+  canvasW: number,
+  stripWCanvas: number,
+  scale: number,
+  edgePadPx: number = START_NAV_EDGE_PAD_PX
+): number {
+  if (!(navW > 0)) return 0
+  const margin = Math.max(0, (canvasW - stripWCanvas) / 2)
+  const availExtra = Math.max(0, margin - Math.max(0, edgePadPx))
+  const maxW = navW + availExtra / Math.max(scale, 0.0001)
+  return Math.max(navW, Math.min(navH, maxW))
+}
+
+export function startNavWidth(navW: number, targetW: number, progress: number): number {
+  return lerp(navW, targetW, clamp01(progress))
+}
+
+/** Interstate-bold-ish size that fits the longest Start label in the button. */
+export function startNavFont(buttonW: number): number {
+  const inner = Math.max(8, buttonW - 16)
+  return Math.max(16, Math.min(44, Math.floor(inner / 4.15)))
+}
+
+/** Prefer the long Start word; fall back to the short one if it would overflow. */
+export function startNavPickLabel(full: string, short: string, font: number, maxW: number, glyph = 0.62): string {
+  if (full.length * font * glyph <= maxW) return full
+  return short
+}

@@ -1,5 +1,7 @@
 import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Layer, ZoneType } from '@stom66/dcl-ui-component-kit'
+import { UI_FONT_BOLD } from '../../shared/uiFonts'
+
 
 import { formatCountdown, GOLD, PANEL_BG, WHITE, S, hudCornerRadius, _ROW_HEIGHT, _PADDING } from '../../ui/uiConstants'
 import { getCountdownSeconds } from '../../shared/components'
@@ -44,11 +46,10 @@ export class HudTopLayer extends Layer {
         }}
         uiBackground={{ color: PANEL_BG }}
       >
-        <Label
+        <Label {...UI_FONT_BOLD}
           value={formatCountdown(seconds)}
           fontSize={S(42)}
           color={color}
-          font="sans-serif"
           textAlign="middle-center"
           uiTransform={{ width: '100%', height: '100%' }}
         />

@@ -8,6 +8,8 @@ import { isMobile } from '@dcl/sdk/platform'
 import { S, CORAL_RED, LIGHT_GREY } from '../uiConstants'
 import { isDeathPenaltyVisible, getLastDeathPenalty } from '../../systems/deathPenaltySystem'
 import { t } from '../../shared/i18n'
+import { UI_FONT_BOLD, UI_FONT_BODY } from '../../shared/uiFonts'
+
 
 interface DeathOverlayProps {
   visible: boolean
@@ -37,7 +39,7 @@ export function DeathOverlay({ visible, message, fadeOpacity, showText, respawnC
       uiBackground={{ color: Color4.create(0, 0, 0, fadeOpacity) }}
     >
       {showText && (
-        <Label value={message} fontSize={mobile ? 72 : S(42)} color={CORAL_RED} font="sans-serif" />
+        <Label {...UI_FONT_BOLD} value={message} fontSize={mobile ? 72 : S(42)} color={CORAL_RED} />
       )}
       {showText && isDeathPenaltyVisible() && (
         <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', margin: { top: S(8) } }}>
@@ -45,12 +47,12 @@ export function DeathOverlay({ visible, message, fadeOpacity, showText, respawnC
             uiTransform={{ width: mobile ? 24 : S(20), height: mobile ? 24 : S(20), margin: { right: mobile ? 6 : S(6) } }}
             uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/coin.png' }, color: Color4.White() }}
           />
-          <Label value={`-${getLastDeathPenalty()}`} fontSize={mobile ? 48 : S(28)} color={CORAL_RED} font="sans-serif" />
+          <Label {...UI_FONT_BOLD} value={`-${getLastDeathPenalty()}`} fontSize={mobile ? 48 : S(28)} color={CORAL_RED} />
         </UiEntity>
       )}
       {showText && <UiEntity uiTransform={{ height: S(12) }} />}
       {showText && (
-        <Label value={t('death.respawn', { n: Math.ceil(respawnCountdown) })} fontSize={mobile ? 36 : S(20)} color={LIGHT_GREY} font="sans-serif" />
+        <Label {...UI_FONT_BODY} value={t('death.respawn', { n: Math.ceil(respawnCountdown) })} fontSize={mobile ? 36 : S(20)} color={LIGHT_GREY} />
       )}
     </UiEntity>
   )

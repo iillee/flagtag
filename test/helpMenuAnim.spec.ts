@@ -1,7 +1,8 @@
 import {
   HELP_CARD_SLIDE_SEC, HELP_MENU_ENTER_SEC, HELP_MENU_EXIT_SEC,
   cardSlideProgress, cardSlideX, easeInCubic, easeOutBack, easeOutCubic,
-  helpMenuOffsetY
+  helpMenuOffsetY, START_NAV_SEC, startNavProgress, startNavTargetWidth, startNavWidth,
+  startNavFont, startNavPickLabel
 } from '../src/shared/helpMenuAnim'
 
 describe('help menu motion', () => {
@@ -54,5 +55,28 @@ describe('help menu motion', () => {
     expect(easeOutBack(0)).toBeCloseTo(0, 8)
     expect(easeOutBack(1)).toBeCloseTo(1, 8)
     expect(easeOutCubic(0.5)).toBeGreaterThan(0.5)
+  })
+
+  it('expands the last-card Next pill to a square Start width in 0.25s and shrinks back', () => {
+    expect(START_NAV_SEC).toBeCloseTo(0.25, 8)
+    expect(startNavProgress(0, 1, 0)).toBeCloseTo(0, 8)
+    expect(startNavProgress(0, 1, START_NAV_SEC)).toBeCloseTo(1, 8)
+    const mid = startNavProgress(0, 1, START_NAV_SEC * 0.5)
+    expect(mid).toBeGreaterThan(0.5)
+    expect(mid).toBeLessThan(1)
+    expect(startNavProgress(1, 0, START_NAV_SEC)).toBeCloseTo(0, 8)
+    expect(startNavWidth(88, 184, 0)).toBe(88)
+    expect(startNavWidth(88, 184, 1)).toBe(184)
+    // Wide 1920x1080-like: the 96 extra design units fit in the right margin, so the target is a square.
+    const wide = startNavTargetWidth(88, 184, 1920, 672, 0.361)
+    expect(wide).toBe(184)
+    // Portrait / stacked: little right margin, so the button grows but stays on-screen.
+    const stacked = startNavTargetWidth(72, 270, 390, 351, 0.327)
+    expect(stacked).toBeGreaterThan(72)
+    expect(stacked).toBeLessThan(270)
+    expect(startNavPickLabel('Empezar', 'Jugar', 36, 160)).toBe('Empezar')
+    expect(startNavPickLabel('Empezar', 'Jugar', 36, 80)).toBe('Jugar')
+    expect(startNavFont(184)).toBeGreaterThanOrEqual(28)
+    expect(startNavFont(100)).toBeLessThan(startNavFont(184))
   })
 })

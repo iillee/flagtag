@@ -5,8 +5,8 @@
  * While it is open the camera sits on the flag (systems/idleFollowSystem.ts). Each card is
  * COMPOSED from DUCK components (UiBox / Background): a dark rounded panel with a white
  * border, a live white '1/4' badge, a vertical divider, a live yellow title and icon sprites
- * sampled from a single atlas (assets/images/tutorial/atlas-v2.png) via UV quads. The atlas is
- * also preloaded at scene start so the icons do not pop in late.
+ * sampled from 1024×1024 atlases via UV quads. All sheets are preloaded at
+ * scene start so first-time players see the art and chevrons.
  *
  * Layout: [ Back pill | EN/ES/PT stacked | banner + close X | Next pill ]
  *         [           |                  | body (hover / mobile tap) ]
@@ -17,7 +17,7 @@
  * Back is hidden on the first panel, with its space reserved so the language stack does
  * not shift. The Next pill pulses clearly (scale plus a fading glow).
  * WASD and click-and-drag steer the flag camera (like spectator) and do not close
- * help. Help closes only from the red X on every banner, or from Next on the last card.
+ * help. Help closes only from the red X on every banner, or from Start on the last card.
  *
  * SCALING: shared/tutorialLayout.ts lays everything out in design units and returns ONE
  * scale (~35% of the canvas width on desktop, capped on ultrawide). Text uses the SDK
@@ -35,16 +35,17 @@ import { markIdleActivity } from '../../gameState/idleFollowState'
 import { beginTutorialOrbitDrag, endTutorialOrbitDrag } from '../../gameState/tutorialOrbitState'
 import { hover, notifyOverlayClosed } from '../uiState'
 import { setWinConditionOverlayVisible, getTutorialPage, setTutorialPage, getHelpMenuAnim, markHelpMenuAnimStarted, isHelpMenuClosing, finishHelpMenuClose } from '../../gameState/overlayState'
-import { TUTORIAL_ATLAS, TUTORIAL_CARDS, TUTORIAL_NAV, CARD1_ANIM_LEFT_EXTEND, card1RowsAt, type IconItem, type IconRow, type TutorialCard } from '../../shared/tutorialCards'
+import { TUTORIAL_ATLAS, TUTORIAL_CARDS, TUTORIAL_NAV, CARD1_ANIM_LEFT_EXTEND, CARD2_ANIM_LEFT_EXTEND, card1RowsAt, card2RowsAt, tutorialWarmupSprites, tutorialBodyCopies, type IconItem, type IconRow, type TutorialCard } from '../../shared/tutorialCards'
 import {
-  TL, tutorialMetrics, tutorialSkinnyBody, BODY_PILL, navChevronSize, iconGroupSize, iconGroupScale, balancedTwoLineTitle, tutorialBadgeLeft, tutorialBadgeBoxW
+  TL, tutorialMetrics, tutorialSkinnyBody, tutorialBodySlotHeight, BODY_PILL, navChevronSize, iconGroupSize, iconGroupScale, balancedTwoLineTitle, tutorialBadgeLeft, tutorialBadgeBoxW
 } from '../../shared/tutorialLayout'
 import { t, getLang, LANGS, LANG_LABEL } from '../../shared/i18n'
 import { chooseLang } from '../../gameState/langPreference'
 import { stepBodyReveal, TUTORIAL_BODY_LEAVE_GRACE_MS, tutorialNavPulseScale, tutorialNavPulseWave, TUTORIAL_NAV_PULSE, centeredPulseBox } from '../../shared/tutorialHover'
 import { tutorialDragCatcherRects } from '../../shared/tutorialClickIgnore'
-import { FONT_INTERSTATE, FONT_INTERSTATE_BOLD } from '../../shared/uiFonts'
-import { cardSlideProgress, cardSlideX, helpMenuOffsetY } from '../../shared/helpMenuAnim'
+import { cardSlideProgress, cardSlideX, helpMenuOffsetY, startNavProgress, startNavTargetWidth, startNavWidth, startNavFont, startNavPickLabel } from '../../shared/helpMenuAnim'
+import { UI_FONT_BOLD, UI_FONT_BODY, UI_FONT_SYMBOL } from '../../shared/uiFonts'
+
 
 const DARK_TEXT = Color4.create(0.08, 0.08, 0.1, 1)
 const BTN_BG = HUD_PANEL_BG
@@ -68,10 +69,14 @@ let bodyReveal = 0
 let bodyHideAt = 0
 let bodyPage = -1
 let card1AnimStartedAt = -1
+let card2AnimStartedAt = -1
 let bodyRevealAt = 0
 let cardSlideFrom = 0
 let cardSlideDir: 1 | -1 = 1
 let cardSlideStartedAt = 0
+let startNavFrom = 0
+let startNavTo = 0
+let startNavStartedAt = 0
 
 function resetBodyForPage(page: number): void {
   if (bodyPage === page) return
@@ -82,9 +87,9 @@ function resetBodyForPage(page: number): void {
   bodyHideAt = 0
 }
 
-const atlasBg = (uvs: readonly number[]) => ({
+const atlasBg = (uvs: readonly number[], src: string = TUTORIAL_ATLAS.src) => ({
   textureMode: 'stretch' as const,
-  texture: { src: TUTORIAL_ATLAS.src, wrapMode: 'clamp' as const },
+  texture: { src, wrapMode: 'clamp' as const },
   uvs: uvs as number[],
   color: Color4.White(),
 })
@@ -153,6 +158,11 @@ export function HowToPlayOverlay() {
   } else {
     card1AnimStartedAt = -1
   }
+  if (slidePages.includes(1)) {
+    if (card2AnimStartedAt < 0) card2AnimStartedAt = nowMs
+  } else {
+    card2AnimStartedAt = -1
+  }
   if (bodyHideAt > 0 && nowMs >= bodyHideAt) { bodyHover = false; bodyHideAt = 0 }
   if (bodyRevealAt === 0) bodyRevealAt = nowMs
   const revealDt = Math.min(0.05, Math.max(0, (nowMs - bodyRevealAt) / 1000))
@@ -168,13 +178,32 @@ export function HowToPlayOverlay() {
   const pulseScale = tutorialNavPulseScale(nowMs / 1000)
   const pulseWave = tutorialNavPulseWave(nowMs / 1000)
 
+  const wantStart = isLast ? 1 : 0
+  if (wantStart !== startNavTo) {
+    startNavFrom = startNavProgress(startNavFrom, startNavTo, (nowMs - startNavStartedAt) / 1000)
+    startNavTo = wantStart
+    startNavStartedAt = nowMs
+  }
+  const startT = startNavProgress(startNavFrom, startNavTo, (nowMs - startNavStartedAt) / 1000)
+  const startTargetW = startNavTargetWidth(m.navW, m.navH, cw, u(m.stripW), m.scale)
+  const rightDesign = startNavWidth(m.navW, startTargetW, startT)
+  const rightW = Math.max(1, Math.round(rightDesign * m.scale))
+
   // ── Composed panel ───────────────────────────────────────────────────────
 
-  const renderFace = (pageIndex: number, keyPrefix: string) => {
+  const renderFace = (pageIndex: number) => {
     const faceCard: TutorialCard = TUTORIAL_CARDS[pageIndex]
     const faceTitle = balancedTwoLineTitle(t(faceCard.title))
-    const faceRows = pageIndex === 0 ? card1RowsAt(nowMs - card1AnimStartedAt) : faceCard.rows
-    const extend = (!m.stacked && pageIndex === 0) ? CARD1_ANIM_LEFT_EXTEND : 0
+    const faceRows = pageIndex === 0
+      ? card1RowsAt(nowMs - card1AnimStartedAt)
+      : pageIndex === 1
+        ? card2RowsAt(nowMs - card2AnimStartedAt)
+        : faceCard.rows
+    const extend = !m.stacked && pageIndex === 0
+      ? CARD1_ANIM_LEFT_EXTEND
+      : !m.stacked && pageIndex === 1
+        ? CARD2_ANIM_LEFT_EXTEND
+        : 0
     const iconK = iconGroupScale(faceCard, m.iconAreaW + extend, m.iconAreaH)
     const iconGroup = iconGroupSize(faceCard)
 
@@ -183,24 +212,22 @@ export function HowToPlayOverlay() {
       if (item.kind === 'sprite') {
         return (
           <UiBox
-            key={`${keyPrefix}-icon-${ri}-${i}`}
+            key={`face-${pageIndex}-icon-${ri}-${i}`}
             width={u(item.w * iconK)}
             height={u(item.h * iconK)}
             flexShrink={0}
             margin={margin}
-            uiBackground={atlasBg(item.uvs)}
+            uiBackground={atlasBg(item.uvs, item.src)}
           />
         )
       }
       const sub = item.subKey ? t(item.subKey) : ''
       const subFont = item.subFont ?? Math.round(item.font * 0.5)
       const titleLabel = (
-        <Label
+        <Label {...UI_FONT_BOLD}
           value={`<b>${item.text}</b>`}
           fontSize={u(item.font * iconK)}
           color={TITLE_YELLOW}
-          font="sans-serif"
-          fontSrc={FONT_INTERSTATE_BOLD}
           textAlign="middle-center"
           uiTransform={{ width: '100%', height: u(item.font * 1.1 * iconK) }}
         />
@@ -208,7 +235,7 @@ export function HowToPlayOverlay() {
       if (sub) {
         return (
           <UiBox
-            key={`${keyPrefix}-icon-${ri}-${i}`}
+            key={`face-${pageIndex}-icon-${ri}-${i}`}
             width={u(item.w * iconK)}
             height={u(item.h * iconK)}
             flexShrink={0}
@@ -218,13 +245,12 @@ export function HowToPlayOverlay() {
             uiTransform={{ flexDirection: 'column' }}
           >
             {titleLabel}
-            <Label
+            <Label {...UI_FONT_BOLD}
               value={`<b>${sub}</b>`}
               fontSize={u(subFont * iconK)}
               color={WHITE}
-              font="sans-serif"
-              fontSrc={FONT_INTERSTATE}
               textAlign="middle-center"
+              textWrap="nowrap"
               uiTransform={{ width: '100%', height: u(subFont * 1.2 * iconK) }}
             />
           </UiBox>
@@ -232,7 +258,7 @@ export function HowToPlayOverlay() {
       }
       return (
         <UiBox
-          key={`${keyPrefix}-icon-${ri}-${i}`}
+          key={`face-${pageIndex}-icon-${ri}-${i}`}
           width={u(item.w * iconK)}
           height={u(item.h * iconK)}
           flexShrink={0}
@@ -252,7 +278,7 @@ export function HowToPlayOverlay() {
       if (ri > 0) {
         parts.push(
           <UiBox
-            key={`${keyPrefix}-line-${ri}`}
+            key={`face-${pageIndex}-line-${ri}`}
             width={groupW}
             height={u(TL.rowLineH * iconK)}
             flexShrink={0}
@@ -261,16 +287,33 @@ export function HowToPlayOverlay() {
           />
         )
       }
+      const behind = row.behind ?? []
       parts.push(
         <UiBox
-          key={`${keyPrefix}-row-${ri}`}
+          key={`face-${pageIndex}-row-${ri}`}
           width={groupW}
           height={u(rowH * iconK)}
           flexShrink={0}
           justifyContent={faceCard.align === 'start' ? 'flex-start' : 'center'}
           alignItems="center"
-          uiTransform={{ flexDirection: 'row' }}
+          uiTransform={{ flexDirection: 'row', positionType: 'relative' }}
         >
+          {behind.map((layer, li) => {
+            const top = layer.y ?? Math.max(0, rowH - layer.item.h)
+            return (
+              <UiBox
+                key={`face-${pageIndex}-behind-${ri}-${li}`}
+                width={u(layer.item.w * iconK)}
+                height={u(layer.item.h * iconK)}
+                flexShrink={0}
+                uiBackground={atlasBg(layer.item.uvs, layer.item.src)}
+                uiTransform={{
+                  positionType: 'absolute',
+                  position: { left: u(layer.x * iconK), top: u(top * iconK) }
+                }}
+              />
+            )
+          })}
           {row.items.map((item, i) => renderIcon(item, i, row, ri))}
         </UiBox>
       )
@@ -307,12 +350,10 @@ export function HowToPlayOverlay() {
           flexShrink: 0,
         }}
       >
-        <Label
+        <Label {...UI_FONT_BOLD}
           value={`<b>${pageIndex + 1}/${total}</b>`}
           fontSize={u(m.badgeFont)}
           color={WHITE}
-          font="sans-serif"
-          fontSrc={FONT_INTERSTATE_BOLD}
           textAlign="middle-center"
           uiTransform={{
             positionType: 'absolute',
@@ -339,21 +380,17 @@ export function HowToPlayOverlay() {
             flexDirection: 'column',
           }}
         >
-          <Label
+          <Label {...UI_FONT_BOLD}
             value={faceTitle.line1}
             fontSize={titleFont}
             color={TITLE_YELLOW}
-            font="sans-serif"
-            fontSrc={FONT_INTERSTATE_BOLD}
             textAlign="middle-left"
             uiTransform={{ width: '100%', height: titleLineH }}
           />
-          <Label
+          <Label {...UI_FONT_BOLD}
             value={faceTitle.line2}
             fontSize={titleFont}
             color={TITLE_YELLOW}
-            font="sans-serif"
-            fontSrc={FONT_INTERSTATE_BOLD}
             textAlign="middle-left"
             uiTransform={{ width: '100%', height: titleLineH }}
           />
@@ -380,7 +417,7 @@ export function HowToPlayOverlay() {
 
     return (
       <UiEntity
-        key={keyPrefix}
+        key={`face-${pageIndex}-inner`}
         uiTransform={{
           positionType: 'absolute',
           position: { top: 0, left: 0 },
@@ -396,9 +433,11 @@ export function HowToPlayOverlay() {
     )
   }
 
+  // Key each face by page index (not recycled "in"/"out"). Reusing the same
+  // Label entities and swapping their value made the yellow title flicker when
+  // a slide started. Keep the position wrapper in the tree even when idle so
+  // the outgoing face can keep its identity and only its left offset changes.
   const slide = sliding ? cardSlideX(slideP, cardSlideDir, u(m.panelW)) : null
-  const incomingFace = renderFace(page, 'in')
-  const outgoingFace = sliding ? renderFace(cardSlideFrom, 'out') : null
 
   const panelChrome = (
     <Background
@@ -412,6 +451,7 @@ export function HowToPlayOverlay() {
   // Inset far enough to sit inside the banner border, and shrink the hit
   // if needed so the button cannot hang off the panel edge.
   const closeInset = Math.max(8, u(m.borderW + 10))
+  const closeTop = Math.max(8, u(m.borderW + 6))
   const closeHit = Math.min(
     Math.max(40, u(56)),
     Math.max(24, u(m.panelH) - 2 * closeInset)
@@ -421,7 +461,7 @@ export function HowToPlayOverlay() {
     <UiEntity
       uiTransform={{
         positionType: 'absolute',
-        position: { top: closeInset, right: closeInset },
+        position: { top: closeTop, right: closeInset },
         width: closeHit,
         height: closeHit,
         justifyContent: 'center',
@@ -430,27 +470,32 @@ export function HowToPlayOverlay() {
       }}
       onMouseDown={() => { close() }}
     >
-      <Label
+      <Label {...UI_FONT_SYMBOL}
         value="<b>×</b>"
         fontSize={closeFont}
         color={Color4.create(0.9, 0.15, 0.15, 1)}
-        font="sans-serif"
         textAlign="middle-center"
         uiTransform={{ width: '100%', height: '100%' }}
       />
     </UiEntity>
   )
 
-  const positionedIn = slide ? (
-    <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 0, left: Math.round(slide.inX) }, width: u(m.panelW), height: u(m.panelH) }}>
-      {incomingFace}
+  const faceSlots: { pageIndex: number, x: number }[] = []
+  if (sliding && slide) faceSlots.push({ pageIndex: cardSlideFrom, x: slide.outX })
+  faceSlots.push({ pageIndex: page, x: slide ? slide.inX : 0 })
+  const positionedFaces = faceSlots.map(({ pageIndex, x }) => (
+    <UiEntity
+      key={`face-${pageIndex}`}
+      uiTransform={{
+        positionType: 'absolute',
+        position: { top: 0, left: Math.round(x) },
+        width: u(m.panelW),
+        height: u(m.panelH),
+      }}
+    >
+      {renderFace(pageIndex)}
     </UiEntity>
-  ) : incomingFace
-  const positionedOut = slide && outgoingFace ? (
-    <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 0, left: Math.round(slide.outX) }, width: u(m.panelW), height: u(m.panelH) }}>
-      {outgoingFace}
-    </UiEntity>
-  ) : null
+  ))
 
   const panel = (
     <UiBox
@@ -464,8 +509,7 @@ export function HowToPlayOverlay() {
       onMouseDown={onCardDown}
     >
       {panelChrome}
-      {positionedOut}
-      {positionedIn}
+      {positionedFaces}
     </UiBox>
   )
 
@@ -510,12 +554,10 @@ export function HowToPlayOverlay() {
             backgroundColor={active ? TITLE_YELLOW : BTN_BG}
             onMouseDown={() => { playClickSound(); markIdleActivity(); chooseLang(lang) }}
           >
-            <Label
+            <Label {...UI_FONT_BOLD}
               value={LANG_LABEL[lang]}
               fontSize={u(m.langFont)}
               color={active ? DARK_TEXT : WHITE}
-              font="sans-serif"
-              fontSrc={FONT_INTERSTATE_BOLD}
               textAlign="middle-center"
             />
           </UiBox>
@@ -539,12 +581,10 @@ export function HowToPlayOverlay() {
       onMouseLeave={onCardLeave}
       onMouseDown={() => { markIdleActivity() }}
     >
-      <Label
+      <Label {...UI_FONT_BODY}
         value={bodyText}
         fontSize={bodyFont}
         color={Color4.create(BODY_TEXT.r, BODY_TEXT.g, BODY_TEXT.b, bodyReveal)}
-        font="sans-serif"
-        fontSrc={FONT_INTERSTATE}
         textAlign="middle-center"
         textWrap="wrap"
         uiTransform={{ width: Math.max(1, bodyPill.width - 2 * bodyPill.padX), height: bodyPill.lines * bodyPill.lineH }}
@@ -554,6 +594,7 @@ export function HowToPlayOverlay() {
 
   const navButton = (side: 'left' | 'right') => {
     const hidden = side === 'left' && isFirst
+    const asStart = side === 'right' && startT > 0.001
     const pulse = side === 'right'
     const onClick = side === 'left' ? goBack : goNext
     const chev = side === 'left' ? TUTORIAL_NAV.chevronLeft : TUTORIAL_NAV.chevronRight
@@ -565,28 +606,42 @@ export function HowToPlayOverlay() {
     const haloAlpha = pulse ? TUTORIAL_NAV_PULSE.haloMaxAlpha * pulseWave : 0
     const chevW = Math.round(u(size.w) * scale)
     const chevH = Math.round(u(size.h) * scale)
-    const restW = u(m.navW)
+    const layoutW = u(m.navW)
+    const visualW = side === 'right' ? rightW : layoutW
     const restH = u(m.navH)
-    const pillW = Math.round(restW * scale)
+    const pillW = Math.round(visualW * scale)
     const pillH = Math.round(restH * scale)
-    const haloW = Math.round(restW * haloScale)
+    const haloW = Math.round(visualW * haloScale)
     const haloH = Math.round(restH * haloScale)
-    const radius = Math.min(restW, restH) / 2
-    const haloPos = centeredPulseBox(restW, restH, haloW, haloH)
-    const pillPos = centeredPulseBox(restW, restH, pillW, pillH)
-    // Layout and hit box stay at the rest size so the pulse does not shift the strip
-    // or change the clickable area. Glow and pill are both absolutely centered on
-    // the same origin so the ring grows evenly on every side as the pill scales.
+    const capR = Math.min(layoutW, restH) / 2
+    const squareR = Math.max(u(16), Math.min(visualW, restH) * 0.14)
+    const radius = capR + (squareR - capR) * startT
+    const haloPos = centeredPulseBox(visualW, restH, haloW, haloH)
+    const pillPos = centeredPulseBox(visualW, restH, pillW, pillH)
+    const startFont = startNavFont(rightDesign)
+    const startWord = startNavPickLabel(t('ui.start'), t('ui.start.short'), startFont, Math.max(8, rightDesign - 16))
+    // Flex slot stays at navW so expanding Start cannot shift or resize the centered
+    // strip. The visual + hit box grow to the right (overflow visible). Pulse is
+    // centered on the visual button so the ring grows evenly as the pill scales.
     return (
       <UiBox
-        width={restW}
+        width={layoutW}
         height={restH}
         flexShrink={0}
         overflow="visible"
         backgroundColor={hidden ? CATCHER_BG : undefined}
         uiTransform={{ positionType: 'relative' }}
-        onMouseDown={hidden ? swallowUi : onClick}
+        onMouseDown={hidden ? swallowUi : undefined}
       >
+        <UiEntity
+          uiTransform={{
+            positionType: 'absolute',
+            position: { left: 0, top: 0 },
+            width: visualW,
+            height: restH,
+          }}
+          onMouseDown={hidden ? swallowUi : onClick}
+        >
         {!hidden && pulse && haloAlpha > 0.02 && (
           <UiEntity
             uiTransform={{
@@ -619,18 +674,30 @@ export function HowToPlayOverlay() {
               flexShrink={0}
               justifyContent="center"
               alignItems="center"
-              borderRadius={radius * scale}
+              borderRadius={(side === 'right' ? radius : Math.min(layoutW, restH) / 2) * scale}
               backgroundColor={NAV_YELLOW}
             >
-              <UiBox
-                width={chevW}
-                height={chevH}
-                flexShrink={0}
-                uiBackground={atlasBg(chev.uvs)}
-              />
+              {(!asStart || startT < 0.85) && (
+                <UiBox
+                  width={chevW}
+                  height={chevH}
+                  flexShrink={0}
+                  uiBackground={atlasBg(chev.uvs, chev.src)}
+                />
+              )}
+              {asStart && (
+                <Label {...UI_FONT_BOLD}
+                  value={`<b>${startWord}</b>`}
+                  fontSize={Math.max(1, u(startFont))}
+                  color={Color4.create(0.08, 0.08, 0.1, Math.min(1, startT * 1.4))}
+                  textAlign="middle-center"
+                  uiTransform={{ width: '100%', height: Math.max(1, Math.round(u(startFont) * 1.2)) }}
+                />
+              )}
             </UiBox>
           </UiEntity>
         )}
+        </UiEntity>
       </UiBox>
     )
   }
@@ -648,21 +715,25 @@ export function HowToPlayOverlay() {
   const bodyLeft = u(m.navW + m.gap + m.leftColW + m.gap) + Math.round((u(m.bodyW) - bodyPill.width) / 2)
   const bodyTop = u(m.panelH + m.gap)
   const dropH = Math.max(1, Math.round(bodyPill.height * bodyReveal))
+  // Reserved for the tallest body in any language, so the strip never jumps when
+  // the card or language changes. The pill still hugs its own text and grows down.
+  const bodySlotH = tutorialBodySlotHeight(tutorialBodyCopies(), m.bodyW, m.bodyFont, BODY_PILL.lineHeight, mobile, m.scale)
 
   const menuAnim = getHelpMenuAnim()
   if (menuAnim.kind !== 'idle' && menuAnim.startedAt === 0) markHelpMenuAnimStarted(nowMs)
   const animStarted = menuAnim.startedAt === 0 ? nowMs : menuAnim.startedAt
-  const travel = u(m.panelH) + u(TL.bottomMargin + m.gap) + Math.max(u(m.footerH), bodyPill.height) + u(40)
+  const travel = u(m.panelH) + u(TL.bottomMargin + m.gap) + bodySlotH + u(40)
   const menuMotion = helpMenuOffsetY(menuAnim.kind, (nowMs - animStarted) / 1000, travel)
   if (menuAnim.kind === 'exit' && menuMotion.done) finishHelpMenuClose()
 
   const stripBody = (
-    <UiBox width={u(m.stripW)} backgroundColor={CATCHER_BG} uiTransform={{ flexDirection: 'column', positionType: 'relative', margin: { bottom: Math.round(-menuMotion.y) } }} onMouseDown={swallowUi}>
+    <UiBox width={u(m.stripW)} backgroundColor={CATCHER_BG} uiTransform={{ flexDirection: 'column', positionType: 'relative', overflow: 'visible', margin: { bottom: Math.round(-menuMotion.y) } }} onMouseDown={swallowUi}>
       <UiBox
         width="100%"
         height={u(m.panelH)}
         flexShrink={0}
         alignItems="center"
+        overflow="visible"
         uiTransform={{ flexDirection: 'row' }}
       >
         {navButton('left')}
@@ -699,7 +770,7 @@ export function HowToPlayOverlay() {
         flexDirection: 'column',
         justifyContent: 'flex-end',
         alignItems: 'center',
-        padding: { bottom: u(TL.bottomMargin + m.gap) + Math.max(u(m.footerH), bodyPill.height) },
+        padding: { bottom: u(TL.bottomMargin + m.gap) + bodySlotH },
       }}
     >
       {/* Behind the strip: click-and-drag to orbit. Leaves the Explorer sidebar and chat uncovered. Buttons and HUD sit on top and keep their own hits. A short click does not close help. */}
@@ -718,6 +789,24 @@ export function HowToPlayOverlay() {
         />
       ))}
       {stripBody}
+      {tutorialWarmupSprites().map((s, i) => (
+        <UiEntity
+          key={`tut-warm-${i}`}
+          uiTransform={{
+            positionType: 'absolute',
+            position: { left: -80 - i * 40, top: -80 },
+            width: 32,
+            height: 32,
+            pointerFilter: 'none',
+          }}
+          uiBackground={{
+            textureMode: 'stretch',
+            texture: { src: s.src, wrapMode: 'clamp' },
+            uvs: s.uvs as number[],
+            color: Color4.White(),
+          }}
+        />
+      ))}
     </UiEntity>
   )
 }

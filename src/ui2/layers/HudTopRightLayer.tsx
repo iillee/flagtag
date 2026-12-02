@@ -2,6 +2,8 @@ import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { getPlayer } from '@dcl/sdk/players'
 import { Layer, ZoneType } from '@stom66/dcl-ui-component-kit'
+import { UI_FONT_BOLD, UI_FONT_BODY } from '../../shared/uiFonts'
+
 
 import {
   S, GOLD, WHITE, BRIGHT_GOLD, BRIGHT_WHITE, LIGHT_GREY, MUTED,
@@ -84,10 +86,9 @@ export class HudTopRightLayer extends Layer {
           hoverKey="questionIcon" label="Help" isActive={winConditionVisible}
           iconContent={
             <UiEntity uiTransform={{ width: S(17), height: S(17), justifyContent: 'center', alignItems: 'center' }}>
-              <Label
+              <Label {...UI_FONT_BOLD}
                 value="?" fontSize={S(24)}
-                color={winConditionVisible || hover.questionIcon ? GOLD : WHITE}
-                font="sans-serif" textAlign="middle-center"
+                color={winConditionVisible || hover.questionIcon ? GOLD : WHITE} textAlign="middle-center"
               />
             </UiEntity>
           }
@@ -117,9 +118,9 @@ export class HudTopRightLayer extends Layer {
             uiTransform={{ width: S(20), height: S(20), margin: { right: S(6) } }}
             uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/coin.png' }, color: Color4.White() }}
           />
-          <Label
+          <Label {...UI_FONT_BOLD}
             value={isCoinBalanceLoaded() ? `${getCoinBalance()}` : '--'}
-            fontSize={S(18)} color={WHITE} font="sans-serif"
+            fontSize={S(18)} color={WHITE}
           />
         </UiEntity>
         <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -127,9 +128,9 @@ export class HudTopRightLayer extends Layer {
             uiTransform={{ width: S(18), height: S(18), margin: { right: S(6) } }}
             uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/flag-icon-white.png' }, color: GOLD }}
           />
-          <Label
+          <Label {...UI_FONT_BOLD}
             value={isWinsLoaded() ? `${myWins}` : '--'}
-            fontSize={S(18)} color={WHITE} font="sans-serif"
+            fontSize={S(18)} color={WHITE}
           />
         </UiEntity>
       </UiEntity>,
@@ -144,11 +145,11 @@ export class HudTopRightLayer extends Layer {
         uiBackground={{ color: HUD_PANEL_BG }}
       >
         <UiEntity uiTransform={{ height: S(_ROW_HEIGHT), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Label value={t('hud.scoreboard')} fontSize={S(20)} color={MUTED} font="sans-serif" />
+          <Label {...UI_FONT_BOLD} value={t('hud.scoreboard')} fontSize={S(20)} color={MUTED} />
         </UiEntity>
         {players.length === 0 ? (
           <UiEntity uiTransform={{ height: S(_ROW_HEIGHT) * 2, justifyContent: 'center', alignItems: 'center' }}>
-            <Label value={t('hud.waiting')} fontSize={S(_ROW_FONT)} color={MUTED} font="sans-serif" />
+            <Label {...UI_FONT_BODY} value={t('hud.waiting')} fontSize={S(_ROW_FONT)} color={MUTED} />
           </UiEntity>
         ) : players.map((p, i) => {
           const isLeader = leaderUserId !== null && p.userId === leaderUserId
@@ -174,9 +175,9 @@ export class HudTopRightLayer extends Layer {
                     uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/flag-icon-white.png' }, color: GOLD }}
                   />
                 )}
-                <Label value={p.name} fontSize={S(_ROW_FONT)} color={nameColor} font="sans-serif" />
+                <Label {...UI_FONT_BOLD} value={p.name} fontSize={S(_ROW_FONT)} color={nameColor} />
               </UiEntity>
-              <Label value={`${p.seconds}`} fontSize={S(_ROW_FONT)} color={timeColor} font="sans-serif" />
+              <Label {...UI_FONT_BOLD} value={`${p.seconds}`} fontSize={S(_ROW_FONT)} color={timeColor} />
             </UiEntity>
           )
         })}

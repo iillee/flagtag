@@ -5,6 +5,8 @@ import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { S, WHITE, MUTED } from '../uiConstants'
 import { playClickSound } from '../uiSounds'
+import { UI_FONT_BOLD } from '../../shared/uiFonts'
+
 
 interface SubTabBarProps {
   tabs: string[]
@@ -24,7 +26,7 @@ export function SubTabBar({ tabs: tabLabels, keys, active, onChange }: SubTabBar
             uiBackground={{ color: active === keys[i] ? Color4.create(0.3, 0.3, 0.35, 1) : Color4.create(0.15, 0.15, 0.18, 1) }}
             onMouseDown={() => { playClickSound(); onChange(keys[i]) }}
           >
-            <Label value={label} fontSize={S(16)} color={active === keys[i] ? WHITE : MUTED} font="sans-serif" />
+            <Label {...UI_FONT_BOLD} value={label} fontSize={S(16)} color={active === keys[i] ? WHITE : MUTED} />
           </UiEntity>
         </UiEntity>
       ))}

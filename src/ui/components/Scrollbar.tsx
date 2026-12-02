@@ -5,6 +5,8 @@
 import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { S, WHITE, CLOSE_GREY } from '../uiConstants'
+import { UI_FONT_SYMBOL } from '../../shared/uiFonts'
+
 
 interface ScrollbarProps {
   offset: number
@@ -28,7 +30,7 @@ export function Scrollbar({ offset, maxOffset, perPage, totalItems, onScroll, ke
         uiTransform={{ width: S(10), height: S(28), flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}
         onMouseDown={() => { if (canUp) onScroll(offset - 1) }}
       >
-        <Label value="▲" fontSize={S(14)} color={canUp ? WHITE : CLOSE_GREY} font="sans-serif" />
+        <Label {...UI_FONT_SYMBOL} value="▲" fontSize={S(14)} color={canUp ? WHITE : CLOSE_GREY} />
       </UiEntity>
       <UiEntity
         uiTransform={{ width: S(10), flexGrow: 1, flexDirection: 'column', borderRadius: S(0), margin: { top: S(2), bottom: S(2) } }}
@@ -55,7 +57,7 @@ export function Scrollbar({ offset, maxOffset, perPage, totalItems, onScroll, ke
         uiTransform={{ width: S(10), height: S(28), flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}
         onMouseDown={() => { if (canDown) onScroll(offset + 1) }}
       >
-        <Label value="▼" fontSize={S(14)} color={canDown ? WHITE : CLOSE_GREY} font="sans-serif" />
+        <Label {...UI_FONT_SYMBOL} value="▼" fontSize={S(14)} color={canDown ? WHITE : CLOSE_GREY} />
       </UiEntity>
     </UiEntity>
   )

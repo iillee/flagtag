@@ -1,6 +1,8 @@
 import { Color4 } from '@dcl/sdk/math'
 import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { getPlayer } from '@dcl/sdk/players'
+import { UI_FONT_BOLD, UI_FONT_BODY } from '../../shared/uiFonts'
+
 
 import {
   S, WHITE, BRIGHT_WHITE, BRIGHT_GOLD, MUTED, LIGHT_GREY, GOLD,
@@ -65,7 +67,7 @@ export function DesktopLayout() {
           <UiEntity uiTransform={{ width: S(140), height: S(2 * _ROW_HEIGHT + 2 * _PADDING), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: hudCornerRadius() }}
             uiBackground={{ color: PANEL_BG }}
           >
-            <Label value={formatCountdown(countdownSeconds)} fontSize={S(42)} color={countdownSeconds <= 10 ? GOLD : WHITE} font="sans-serif" textAlign="middle-center" uiTransform={{ width: S(140), height: '100%' }} />
+            <Label {...UI_FONT_BOLD} value={formatCountdown(countdownSeconds)} fontSize={S(42)} color={countdownSeconds <= 10 ? GOLD : WHITE} textAlign="middle-center" uiTransform={{ width: S(140), height: '100%' }} />
           </UiEntity>
         </UiEntity>
       )}
@@ -82,7 +84,7 @@ export function DesktopLayout() {
             <UiEntity uiTransform={{ width: S(_ABILITY_BTN_SIZE), height: S(_ABILITY_BTN_SIZE), flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderRadius: hudCornerRadius(), margin: { right: S(8) } }}
               uiBackground={{ color: PANEL_BG_SEMI }}
             >
-              <Label value="E" fontSize={S(16)} color={LIGHT_GREY} font="sans-serif" uiTransform={{ positionType: 'absolute', position: { top: S(2), left: S(8) } }} />
+              <Label {...UI_FONT_BOLD} value="E" fontSize={S(16)} color={LIGHT_GREY} uiTransform={{ positionType: 'absolute', position: { top: S(2), left: S(8) } }} />
               {(getIsCharging() || getBurnoutFlash()) && (() => {
                 const burnout = getBurnoutFlash()
                 const cf = burnout ? 1 : getChargeFraction()
@@ -99,7 +101,7 @@ export function DesktopLayout() {
             <UiEntity uiTransform={{ width: S(_ABILITY_BTN_SIZE), height: S(_ABILITY_BTN_SIZE), flexDirection: 'column', alignItems: 'center', justifyContent: 'center', borderRadius: hudCornerRadius(), margin: { left: S(8) } }}
               uiBackground={{ color: PANEL_BG_SEMI }}
             >
-              <Label value="F" fontSize={S(16)} color={LIGHT_GREY} font="sans-serif" uiTransform={{ positionType: 'absolute', position: { top: S(2), left: S(8) } }} />
+              <Label {...UI_FONT_BOLD} value="F" fontSize={S(16)} color={LIGHT_GREY} uiTransform={{ positionType: 'absolute', position: { top: S(2), left: S(8) } }} />
               {isServerConnected() && (
                 <UiEntity uiTransform={{ width: S(_ABILITY_ICON_SIZE) * 1.3 * 0.675 * 1.1, height: S(_ABILITY_ICON_SIZE) * 1.3 * 0.675 * 1.1, margin: { top: S(2) } }}
                   uiBackground={{ textureMode: 'stretch', texture: { src: getLocalUpgrades().equippedTrap === 'bomb' ? 'assets/images/bomb.png' : 'assets/images/banana.png' }, color: isTrapOnCooldown() ? Color4.create(0.4, 0.4, 0.4, 0.3) : Color4.White() }} />
@@ -120,7 +122,7 @@ export function DesktopLayout() {
           />
           <UiEntity uiTransform={{ height: S(4) }} />
           <IconButton hoverKey="questionIcon" label="Help" isActive={winConditionVisible}
-            iconContent={<UiEntity uiTransform={{ width: S(17), height: S(17), justifyContent: 'center', alignItems: 'center' }}><Label value="?" fontSize={S(24)} color={winConditionVisible || hover.questionIcon ? GOLD : WHITE} font="sans-serif" textAlign="middle-center" /></UiEntity>}
+            iconContent={<UiEntity uiTransform={{ width: S(17), height: S(17), justifyContent: 'center', alignItems: 'center' }}><Label {...UI_FONT_BOLD} value="?" fontSize={S(24)} color={winConditionVisible || hover.questionIcon ? GOLD : WHITE} textAlign="middle-center" /></UiEntity>}
             onClick={() => { const wasOpen = getWinConditionOverlayVisible(); setLeaderboardOverlayVisible(false); hideChestPopup(); setWinConditionOverlayVisible(!wasOpen); if (wasOpen) notifyOverlayClosed() }}
           />
         </UiEntity>
@@ -138,11 +140,11 @@ export function DesktopLayout() {
             >
               <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
                 <UiEntity uiTransform={{ width: S(20), height: S(20), margin: { right: S(6) } }} uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/coin.png' }, color: Color4.White() }} />
-                <Label value={isCoinBalanceLoaded() ? `${getCoinBalance()}` : '--'} fontSize={S(18)} color={WHITE} font="sans-serif" />
+                <Label {...UI_FONT_BOLD} value={isCoinBalanceLoaded() ? `${getCoinBalance()}` : '--'} fontSize={S(18)} color={WHITE} />
               </UiEntity>
               <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
                 <UiEntity uiTransform={{ width: S(18), height: S(18), margin: { right: S(6) } }} uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/flag-icon-white.png' }, color: GOLD }} />
-                <Label value={isWinsLoaded() ? `${myWins}` : '--'} fontSize={S(18)} color={WHITE} font="sans-serif" />
+                <Label {...UI_FONT_BOLD} value={isWinsLoaded() ? `${myWins}` : '--'} fontSize={S(18)} color={WHITE} />
               </UiEntity>
             </UiEntity>
           )
@@ -153,11 +155,11 @@ export function DesktopLayout() {
           uiBackground={{ color: PANEL_BG }}
         >
           <UiEntity uiTransform={{ height: S(_ROW_HEIGHT), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Label value="Scoreboard" fontSize={S(20)} color={MUTED} font="sans-serif" />
+            <Label {...UI_FONT_BOLD} value="Scoreboard" fontSize={S(20)} color={MUTED} />
           </UiEntity>
           {players.length === 0 ? (
             <UiEntity uiTransform={{ height: S(_ROW_HEIGHT) * 2, justifyContent: 'center', alignItems: 'center' }}>
-              <Label value="Waiting for players..." fontSize={S(_ROW_FONT)} color={MUTED} font="sans-serif" />
+              <Label {...UI_FONT_BODY} value="Waiting for players..." fontSize={S(_ROW_FONT)} color={MUTED} />
             </UiEntity>
           ) : players.map((p, i) => {
             const isLeader = leaderUserId !== null && p.userId === leaderUserId
@@ -171,9 +173,9 @@ export function DesktopLayout() {
               >
                 <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
                   {isCarrier && <UiEntity uiTransform={{ width: S(16), height: S(16), margin: { right: S(4) } }} uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/flag-icon-white.png' }, color: GOLD }} />}
-                  <Label value={p.name} fontSize={S(_ROW_FONT)} color={nameColor} font="sans-serif" />
+                  <Label {...UI_FONT_BOLD} value={p.name} fontSize={S(_ROW_FONT)} color={nameColor} />
                 </UiEntity>
-                <Label value={`${p.seconds}`} fontSize={S(_ROW_FONT)} color={timeColor} font="sans-serif" />
+                <Label {...UI_FONT_BOLD} value={`${p.seconds}`} fontSize={S(_ROW_FONT)} color={timeColor} />
               </UiEntity>
             )
           })}

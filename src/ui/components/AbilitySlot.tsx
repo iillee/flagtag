@@ -11,8 +11,9 @@ import { Color4 } from '@dcl/sdk/math'
 import { isMobile } from '@dcl/sdk/platform'
 import { HUD_PANEL_BG, HUD_PANEL_BG_OPAQUE, HUD_ACCENT_YELLOW, hudCornerRadius, S } from '../uiConstants'
 import { abilityTipGeom } from '../../shared/abilityTooltip'
-import { FONT_INTERSTATE_BOLD } from '../../shared/uiFonts'
 import { slotBorderColor } from '../../shared/abilityLoad'
+import { UI_FONT_BOLD } from '../../shared/uiFonts'
+
 
 const BORDER_W = 4
 const FG_BLACK = Color4.create(0, 0, 0, 1)
@@ -130,12 +131,10 @@ export function AbilitySlot(p: AbilitySlotProps) {
           </UiEntity>
         )}
         {p.showHint && (
-          <Label
+          <Label {...UI_FONT_BOLD}
             value={p.hint}
             fontSize={Math.max(12, Math.round(size * 0.2))}
             color={Color4.create(1, 1, 1, 0.85)}
-            font="sans-serif"
-            fontSrc={FONT_INTERSTATE_BOLD}
             uiTransform={{ positionType: 'absolute', position: { top: 6, left: 10 }, width: 16, height: 16 }}
           />
         )}
@@ -169,12 +168,10 @@ export function AbilitySlot(p: AbilitySlotProps) {
           onMouseDown={p.onMouseDown}
           onMouseUp={p.onMouseUp}
         >
-          <Label
+          <Label {...UI_FONT_BOLD}
             value={tipValue}
             fontSize={g.fontPx}
             color={FG_BLACK}
-            font="sans-serif"
-            fontSrc={FONT_INTERSTATE_BOLD}
             textAlign="middle-left"
             uiTransform={{ width: 'auto', height: g.labelH }}
           />

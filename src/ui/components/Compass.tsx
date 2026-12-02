@@ -13,6 +13,8 @@ import { getPlayer } from '@dcl/sdk/players'
 import { PANEL_BG, GOLD, S } from '../uiConstants'
 import { getFlagAuthoritativeWorldPos } from '../../systems/flagSystem'
 import { getCurrentFlagCarrierUserId } from '../../gameState/flagHoldTime'
+import { UI_FONT_BOLD } from '../../shared/uiFonts'
+
 
 const CARDINALS: { label: string; deg: number; color: Color4 }[] = [
   { label: 'N', deg: 0,   color: Color4.White() },
@@ -95,12 +97,11 @@ export function Compass() {
     const centerX = width / 2 + delta * pxPerDeg
     const labelWidth = mobile ? 40 : S(30)
     markers.push(
-      <Label
+      <Label {...UI_FONT_BOLD}
         key={c.label}
         value={c.label}
         fontSize={mobile ? 18 : S(16)}
         color={c.color}
-        font="sans-serif"
         textAlign="middle-center"
         uiTransform={{
           positionType: 'absolute',

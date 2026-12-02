@@ -34,15 +34,15 @@ export async function main() {
   // main() runs. Starts at the flag-base orbit and is retargeted once the flag is known.
   primeHelpCamera()
 
-  // Sky next, before any other client import/await, so no default sky shows.
+  // Kick off the tutorial atlas fetches before any other client await, so the
+  // 1024×1024 sheets are in flight while skybox and the rest of main() load.
+  const { preloadTutorialTextures } = await import('./systems/tutorialTexturePreload')
+  preloadTutorialTextures()
+
+  // Sky next, before the remaining client imports, so no default sky shows.
   // Also locks the player's own time-of-day setting.
   const { setupSkybox } = await import('./systems/skyboxSystem')
   setupSkybox()
-
-  // Start the tutorial atlas fetch during the remaining client imports, so the
-  // help-strip icons are more likely to be cached by the time the UI appears.
-  const { preloadTutorialTextures } = await import('./systems/tutorialTexturePreload')
-  preloadTutorialTextures()
 
   // ── Dynamic imports for client-only modules ──
   // These must NOT be static imports because this file also runs on the server.

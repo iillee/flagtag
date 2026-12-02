@@ -2,6 +2,8 @@ import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { isMobile } from '@dcl/sdk/platform'
 import { Layer, ZoneType } from '@stom66/dcl-ui-component-kit'
+import { UI_FONT_BOLD } from '../../shared/uiFonts'
+
 
 import { cinematicState, creditsState, earnedState } from '../../ui/uiState'
 import { S } from '../../ui/uiConstants'
@@ -41,12 +43,11 @@ export class CinematicFadeLayer extends Layer {
     const children: any[] = []
     if (showRoundOver) {
       children.push(
-        <Label
+        <Label {...UI_FONT_BOLD}
           key="round-over"
           value={t('hud.roundOver')}
           fontSize={S(52)}
           color={Color4.create(1, 0.84, 0, 1)}
-          font="sans-serif"
         />,
       )
     }

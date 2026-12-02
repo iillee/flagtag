@@ -353,8 +353,10 @@ export const BODY_PILL = {
   /** Kept as a readability floor for comments / typography checks, not used to shrink the body. */
   readableMinFont: 16,
   hardMinFont: 12,
-  /** Conservative sans-serif glyph width. 0.62 under-counted DCL wraps (card 4 EN clipped). */
+  /** Conservative sans-serif glyph width. 0.62 under-counted DCL wraps (card 4 EN clipped). Used for title checks. */
   glyph: 0.70,
+  /** Slightly wider than `glyph` for the dropdown Label, so a leftover word or period cannot wrap onto a hidden line. */
+  bodyGlyph: 0.80,
   /** Space width as a fraction of font size. */
   space: 0.35,
   /** Line box as a multiple of the font size; used for explicit pill height. */
@@ -377,7 +379,8 @@ export function tutorialSkinnyBody(
   _mobile?: boolean,
   scale: number = 1
 ): { width: number, height: number, radius: number, lines: number, font: number, padX: number, padY: number, lineH: number } {
-  const { glyph, space } = BODY_PILL
+  const glyph = BODY_PILL.bodyGlyph
+  const space = BODY_PILL.space
   const s = scale > 0 ? scale : 1
   const font = Math.max(1, Math.round(preferredFont * s))
   const banner = Math.max(1, Math.round(bannerW * s))
@@ -386,12 +389,47 @@ export function tutorialSkinnyBody(
   const lineMul = line > 0 ? line : BODY_PILL.lineHeight
   const lineH = Math.max(font, Math.ceil(font * lineMul))
   const innerMax = Math.max(1, banner - 2 * padX)
-  const measured = wrapMetrics(text, font, innerMax, glyph, space)
+  const atBanner = wrapMetrics(text, font, innerMax, glyph, space)
+  // Hug the longest line, but keep slack so DCL's slightly wider glyphs cannot
+  // wrap a leftover word or period onto a hidden extra line.
+  const slack = Math.max(8, Math.ceil(font * 1.25))
+  let innerW = Math.min(innerMax, Math.max(1, Math.ceil(atBanner.maxLineW) + slack))
+  let measured = wrapMetrics(text, font, innerW, glyph, space)
+  if (measured.lines > atBanner.lines) {
+    innerW = innerMax
+    measured = atBanner
+  }
   const lines = Math.max(1, measured.lines)
-  const innerW = Math.min(innerMax, Math.max(1, measured.maxLineW))
   const width = Math.min(banner, Math.ceil(innerW + 2 * padX))
   const height = lines * lineH + 2 * padY
   return { width, height, radius: Math.ceil(height / 2), lines, font, padX, padY, lineH }
+}
+
+/**
+ * Bottom slot reserved under the help strip for the body pill, in canvas px.
+ * Sized for the tallest copy in `texts` so the strip stays put when the player
+ * changes card or language. The pill itself still hugs its own text and grows
+ * downward inside this slot.
+ */
+export function tutorialBodySlotHeight(
+  texts: readonly string[],
+  bannerW: number,
+  preferredFont: number,
+  line: number = BODY_PILL.lineHeight,
+  mobile?: boolean,
+  scale: number = 1
+): number {
+  const s = scale > 0 ? scale : 1
+  const font = Math.max(1, Math.round(preferredFont * s))
+  const lineMul = line > 0 ? line : BODY_PILL.lineHeight
+  const lineH = Math.max(font, Math.ceil(font * lineMul))
+  const padY = Math.max(1, Math.round(BODY_PILL.padY * s))
+  let maxH = 2 * lineH + 2 * padY
+  for (const text of texts) {
+    const h = tutorialSkinnyBody(text, bannerW, preferredFont, line, mobile, scale).height
+    if (h > maxH) maxH = h
+  }
+  return maxH
 }
 
 /**

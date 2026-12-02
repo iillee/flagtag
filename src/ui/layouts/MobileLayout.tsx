@@ -2,6 +2,8 @@ import { InputAction } from '@dcl/sdk/ecs'
 import { Color4 } from '@dcl/sdk/math'
 import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { getPlayer } from '@dcl/sdk/players'
+import { UI_FONT_BOLD, UI_FONT_BODY, UI_FONT_SYMBOL } from '../../shared/uiFonts'
+
 
 import {
   WHITE, BRIGHT_WHITE, BRIGHT_GOLD, MUTED, LIGHT_GREY, GREY, CLOSE_GREY, GOLD,
@@ -96,23 +98,23 @@ export function MobileLayout() {
               <UiEntity uiTransform={{ height: 68 * T, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: { left: 28 * T, right: 28 * T }, borderRadius: 34 * T, margin: { right: 10 * T }, borderWidth: 3 * T, borderColor: Color4.create(1, 1, 1, 1) }}
                 uiBackground={{ color: Color4.create(0, 0, 0, 1) }}
               >
-                <Label value={formatCountdown(countdownSeconds)} fontSize={32 * T} color={countdownSeconds <= 10 ? GOLD : WHITE} font="sans-serif" />
+                <Label {...UI_FONT_BOLD} value={formatCountdown(countdownSeconds)} fontSize={32 * T} color={countdownSeconds <= 10 ? GOLD : WHITE} />
               </UiEntity>
               <UiEntity uiTransform={{ height: 68 * T, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', padding: { left: 18 * T, right: 30 * T }, borderRadius: 34 * T, borderWidth: 3 * T, borderColor: Color4.create(1, 1, 1, 1) }}
                 uiBackground={{ color: Color4.create(0, 0, 0, 1) }}
                 onMouseDown={() => { playClickSound(); setWinConditionOverlayVisible(false); setLeaderboardOverlayVisible(false); mobileState.scoreboardVisible = !mobileState.scoreboardVisible }}
               >
                 <UiEntity uiTransform={{ width: 34 * T, height: 34 * T, margin: { right: 8 * T } }} uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/expand.png' }, color: Color4.White() }} />
-                <Label value={t('hud.score')} fontSize={32 * T} color={scoreColor} font="sans-serif" />
+                <Label {...UI_FONT_BOLD} value={t('hud.score')} fontSize={32 * T} color={scoreColor} />
                 <UiEntity uiTransform={{ width: 6 * T }} />
-                <Label value={`${myScore}`} fontSize={32 * T} color={scoreColor} font="sans-serif" uiTransform={{ minWidth: 40 * T }} />
+                <Label {...UI_FONT_BOLD} value={`${myScore}`} fontSize={32 * T} color={scoreColor} uiTransform={{ minWidth: 40 * T }} />
                 {hasFlag && <UiEntity uiTransform={{ width: 22 * T, height: 22 * T, margin: { left: 6 * T } }} uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/flag-icon-white.png' }, color: GOLD }} />}
               </UiEntity>
               <UiEntity uiTransform={{ width: M_CIRCLE_SIZE * T, height: M_CIRCLE_SIZE * T, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', margin: { left: 10 * T } }}
                 uiBackground={{ textureMode: 'stretch', texture: { src: M_CIRCLE_TEXTURE }, color: M_CIRCLE_OPACITY }}
                 onMouseDown={() => { playClickSound(); setLeaderboardOverlayVisible(false); mobileState.scoreboardVisible = false; toggleWinConditionOverlay(); notifyOverlayClosed() }}
               >
-                <Label value="?" fontSize={36 * T} color={winConditionVisible ? GOLD : WHITE} font="sans-serif" />
+                <Label {...UI_FONT_BOLD} value="?" fontSize={36 * T} color={winConditionVisible ? GOLD : WHITE} />
               </UiEntity>
               <UiEntity uiTransform={{ width: M_CIRCLE_SIZE * T, height: M_CIRCLE_SIZE * T, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', margin: { left: 6 * T } }}
                 uiBackground={{ textureMode: 'stretch', texture: { src: M_CIRCLE_TEXTURE }, color: M_CIRCLE_OPACITY }}
@@ -198,15 +200,15 @@ export function MobileLayout() {
             <UiEntity uiTransform={{ positionType: 'absolute', position: { top: -4, right: 3 }, width: 68 * M, height: 68 * M, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}
               onMouseDown={() => { playClickSound(); mobileState.scoreboardVisible = false; notifyOverlayClosed() }}
             >
-              <Label value="×" fontSize={60 * M} color={Color4.create(0.9, 0.15, 0.15, 1)} font="sans-serif" textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
+              <Label {...UI_FONT_SYMBOL} value="×" fontSize={60 * M} color={Color4.create(0.9, 0.15, 0.15, 1)} textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
             </UiEntity>
             <UiEntity uiTransform={{ height: 52 * M, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
-              <Label value={t('hud.scoreboard')} fontSize={32 * M} color={GOLD} font="sans-serif" textAlign="middle-center" />
+              <Label {...UI_FONT_BOLD} value={t('hud.scoreboard')} fontSize={32 * M} color={GOLD} textAlign="middle-center" />
             </UiEntity>
             <UiEntity uiTransform={{ flexGrow: 1, flexDirection: 'column' }}>
               {players.length === 0 ? (
                 <UiEntity uiTransform={{ height: 88, justifyContent: 'center', alignItems: 'center' }}>
-                  <Label value={t('hud.waiting')} fontSize={16 * M} color={MUTED} font="sans-serif" />
+                  <Label {...UI_FONT_BODY} value={t('hud.waiting')} fontSize={16 * M} color={MUTED} />
                 </UiEntity>
               ) : players.map((p, i) => {
                 const isPlayerLeader = leaderUserId !== null && p.userId === leaderUserId
@@ -218,9 +220,9 @@ export function MobileLayout() {
                   >
                     <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1 }}>
                       {isCarrier && <UiEntity uiTransform={{ width: 16 * M, height: 16 * M, margin: { right: 4 * M } }} uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/flag-icon-white.png' }, color: GOLD }} />}
-                      <Label value={p.name} fontSize={16 * M} color={isPlayerLeader ? BRIGHT_GOLD : isSelf ? BRIGHT_WHITE : LIGHT_GREY} font="sans-serif" />
+                      <Label {...UI_FONT_BOLD} value={p.name} fontSize={16 * M} color={isPlayerLeader ? BRIGHT_GOLD : isSelf ? BRIGHT_WHITE : LIGHT_GREY} />
                     </UiEntity>
-                    <Label value={`${p.seconds}`} fontSize={16 * M} color={isPlayerLeader ? GOLD : p.seconds > 0 ? WHITE : MUTED} font="sans-serif" />
+                    <Label {...UI_FONT_BOLD} value={`${p.seconds}`} fontSize={16 * M} color={isPlayerLeader ? GOLD : p.seconds > 0 ? WHITE : MUTED} />
                   </UiEntity>
                 )
               })}
@@ -252,8 +254,8 @@ function MobileStatusPopup() {
     const rowH = 48 * M
     return (
       <UiEntity uiTransform={{ width: '100%', height: rowH, flexDirection: 'row', alignItems: 'center', padding: { left: 12 * M, right: 12 * M } }}>
-        <Label value={label} fontSize={16 * M} color={GREY} font="sans-serif" uiTransform={{ flexGrow: 1, height: rowH }} textAlign="middle-left" />
-        <Label value={value} fontSize={16 * M} color={valueColor} font="sans-serif" uiTransform={{ height: rowH, margin: { right: 6 * M } }} textAlign="middle-right" />
+        <Label {...UI_FONT_BOLD} value={label} fontSize={16 * M} color={GREY} uiTransform={{ flexGrow: 1, height: rowH }} textAlign="middle-left" />
+        <Label {...UI_FONT_BOLD} value={value} fontSize={16 * M} color={valueColor} uiTransform={{ height: rowH, margin: { right: 6 * M } }} textAlign="middle-right" />
         <UiEntity uiTransform={{ width: icoSize, height: icoSize }} uiBackground={{ textureMode: 'stretch', texture: { src: iconSrc }, color: iconColor }} />
       </UiEntity>
     )
@@ -267,19 +269,19 @@ function MobileStatusPopup() {
         uiBackground={{ color: PANEL_BG }}
       >
         <UiEntity uiTransform={{ flexDirection: 'row', width: '100%', height: 52 * M, alignItems: 'center', justifyContent: 'center', margin: { bottom: 10 * M } }}>
-          <Label value="Status" fontSize={32 * M} color={GOLD} font="sans-serif" textAlign="middle-center" />
+          <Label {...UI_FONT_BOLD} value="Status" fontSize={32 * M} color={GOLD} textAlign="middle-center" />
           {/* Size matches HowToPlay X: 88×88 tap target, 76pt bold red glyph. HowToPlay uses M=1.25*MOBILE_POPUP_SCALE, so we hard-code that scale here (this popup's local M=1.6 would over-size it). */}
           <UiEntity uiTransform={{ positionType: 'absolute', position: { top: -28, right: -20 }, width: 68 * 1.25 * MOBILE_POPUP_SCALE, height: 68 * 1.25 * MOBILE_POPUP_SCALE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}
             onMouseDown={() => { playClickSound(); setLeaderboardOverlayVisible(false); notifyOverlayClosed() }}
           >
-            <Label value="×" fontSize={60 * 1.25 * MOBILE_POPUP_SCALE} color={Color4.create(0.9, 0.15, 0.15, 1)} font="sans-serif" textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
+            <Label {...UI_FONT_SYMBOL} value="×" fontSize={60 * 1.25 * MOBILE_POPUP_SCALE} color={Color4.create(0.9, 0.15, 0.15, 1)} textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
           </UiEntity>
         </UiEntity>
         <UiEntity uiTransform={{ height: 24 * M, flexShrink: 0 }} />
-        <Label value="INVENTORY" fontSize={16 * M} color={GOLD} font="sans-serif" uiTransform={{ padding: { left: 4 * M, top: 4 * M } }} textAlign="middle-left" />
+        <Label {...UI_FONT_BOLD} value="INVENTORY" fontSize={16 * M} color={GOLD} uiTransform={{ padding: { left: 4 * M, top: 4 * M } }} textAlign="middle-left" />
         {iconRow('Coins', isCoinBalanceLoaded() ? `${coins}` : '--', 'assets/images/coin.png', GOLD, GOLD)}
         {iconRow('Flags', isWinsLoaded() ? `${myFlags}` : '--', 'assets/images/flag-icon-white.png', GOLD, GOLD)}
-        <Label value="EQUIPMENT" fontSize={16 * M} color={GOLD} font="sans-serif" uiTransform={{ padding: { left: 4 * M, top: 14 * M } }} textAlign="middle-left" />
+        <Label {...UI_FONT_BOLD} value="EQUIPMENT" fontSize={16 * M} color={GOLD} uiTransform={{ padding: { left: 4 * M, top: 14 * M } }} textAlign="middle-left" />
         {iconRow('Projectile', boomerangLabel, `assets/images/boomerang.${boomerang}.png`, WHITE, Color4.White(), 1.5)}
         {iconRow('Trap', getLocalUpgrades().equippedTrap === 'bomb' ? 'Bomb' : 'Banana', getLocalUpgrades().equippedTrap === 'bomb' ? 'assets/images/bomb.png' : 'assets/images/banana.png')}
       </UiEntity>

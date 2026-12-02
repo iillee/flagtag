@@ -8,6 +8,8 @@ import { isMobile } from '@dcl/sdk/platform'
 import { S, CLOSE_GREY } from '../uiConstants'
 import { playClickSound } from '../uiSounds'
 import { hover } from '../uiState'
+import { UI_FONT_SYMBOL } from '../../shared/uiFonts'
+
 
 const CLOSE_HOVER = Color4.create(0.85, 0.85, 0.9, 1)
 
@@ -47,9 +49,9 @@ export function CloseButton({ hoverKey, onClose, size, fontSize, topOffset, righ
       onMouseDown={() => { playClickSound(); onClose(); hover[hoverKey] = false }}
     >
       {mobile ? (
-        <Label value="×" fontSize={fs} color={hover[hoverKey] ? MOBILE_RED_HOVER : MOBILE_RED} font="sans-serif" textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
+        <Label {...UI_FONT_SYMBOL} value="×" fontSize={fs} color={hover[hoverKey] ? MOBILE_RED_HOVER : MOBILE_RED} textAlign="middle-center" uiTransform={{ width: '100%', height: '100%' }} />
       ) : (
-        <Label value="×" fontSize={fs} color={hover[hoverKey] ? CLOSE_HOVER : CLOSE_GREY} font="sans-serif" />
+        <Label {...UI_FONT_SYMBOL} value="×" fontSize={fs} color={hover[hoverKey] ? CLOSE_HOVER : CLOSE_GREY} />
       )}
     </UiEntity>
   )

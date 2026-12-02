@@ -1,6 +1,8 @@
 import ReactEcs, { UiEntity, Label, Input } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { Background, Layer, ZoneType, getTheme } from '@stom66/dcl-ui-component-kit'
+import { UI_FONT_BOLD, UI_FONT_BODY } from '../../shared/uiFonts'
+
 
 import { CloseButton } from '../../ui/components/CloseButton'
 import { S, LIGHT_GREY } from '../../ui/uiConstants'
@@ -62,12 +64,12 @@ export class MailboxLayer extends Layer {
         >
           <Background backgroundColor={theme.colors.body} borderRadius={theme.border.radiusLarge} />
           <CloseButton hoverKey="closeMailbox" onClose={() => { hideMailboxPopup(); notifyOverlayClosed() }} />
-          <Label value="Leave a Message" fontSize={S(28)} color={BLUE} font="sans-serif"
+          <Label {...UI_FONT_BOLD} value="Leave a Message" fontSize={S(28)} color={BLUE}
             uiTransform={{ margin: { bottom: S(8) } }} />
-          <Label value="Leave feedback, report a bug, or just say hi!" fontSize={S(16)} color={LIGHT_GREY}
+          <Label {...UI_FONT_BODY} value="Leave feedback, report a bug, or just say hi!" fontSize={S(16)} color={LIGHT_GREY}
             uiTransform={{ margin: { top: S(4), bottom: S(12) }, width: S(420), height: S(28) }}
             textAlign="middle-center" />
-          <Input
+          <Input {...UI_FONT_BODY}
             placeholder="Type your message..."
             fontSize={S(15)}
             color={Color4.White()}
@@ -82,11 +84,11 @@ export class MailboxLayer extends Layer {
             uiBackground={{ color: BLUE }}
             onMouseDown={() => { sendFeedback() }}
           >
-            <Label value="Send" fontSize={S(18)} color={Color4.White()}
+            <Label {...UI_FONT_BOLD} value="Send" fontSize={S(18)} color={Color4.White()}
               uiTransform={{ width: '100%', height: '100%' }} textAlign="middle-center" />
           </UiEntity>
           {status ? (
-            <Label value={status} fontSize={S(13)} color={LIGHT_GREY} font="sans-serif"
+            <Label {...UI_FONT_BODY} value={status} fontSize={S(13)} color={LIGHT_GREY}
               uiTransform={{ margin: { top: S(12) }, width: S(360) }} textAlign="middle-center" />
           ) : null}
         </UiEntity>

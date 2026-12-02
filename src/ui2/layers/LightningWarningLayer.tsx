@@ -3,6 +3,8 @@ import { Color4 } from '@dcl/sdk/math'
 import { getPlayer } from '@dcl/sdk/players'
 import { isMobile } from '@dcl/sdk/platform'
 import { Background, Layer, ZoneType } from '@stom66/dcl-ui-component-kit'
+import { UI_FONT_BOLD } from '../../shared/uiFonts'
+
 
 import { S } from '../../ui/uiConstants'
 import { getCurrentFlagCarrierUserId } from '../../gameState/flagHoldTime'
@@ -43,7 +45,7 @@ export class LightningWarningLayer extends Layer {
             onMouseDown={() => { requestManualDrop() }}
           >
             <Background backgroundColor={Color4.create(0.15, 0.1, 0.05, 0.92)} borderRadius={14} />
-            <Label value={t('lightning.dropMobile')} fontSize={38} color={gold} font="sans-serif" />
+            <Label {...UI_FONT_BOLD} value={t('lightning.dropMobile')} fontSize={38} color={gold} />
           </UiEntity>
         </UiEntity>,
       ]
@@ -52,7 +54,7 @@ export class LightningWarningLayer extends Layer {
       <UiEntity key="desk" uiTransform={{ positionType: 'absolute', position: { bottom: S(180) }, width: '100%', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', pointerFilter: 'none' }}>
         <UiEntity uiTransform={{ padding: { top: S(10), bottom: S(10), left: S(20), right: S(20) } }}>
           <Background backgroundColor={Color4.create(0.1, 0.1, 0.15, 0.9)} borderRadius={S(10)} />
-          <Label value={t('lightning.dropDesktop')} fontSize={S(24)} color={gold} font="sans-serif" />
+          <Label {...UI_FONT_BOLD} value={t('lightning.dropDesktop')} fontSize={S(24)} color={gold} />
         </UiEntity>
       </UiEntity>,
     ]

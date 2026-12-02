@@ -1,6 +1,8 @@
 import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { Background, Layer, ZoneType, getTheme } from '@stom66/dcl-ui-component-kit'
+import { UI_FONT_BOLD, UI_FONT_BODY } from '../../shared/uiFonts'
+
 
 import { S, GOLD, MUTED } from '../../ui/uiConstants'
 import { blessingState } from '../../ui/uiState'
@@ -26,9 +28,9 @@ export class BlessingCompletedLayer extends Layer {
 
     let inner: any
     if (blessingState.failedMessage) {
-      inner = <Label key="fail" value={blessingState.failedMessage} fontSize={S(24)} color={MUTED} font="sans-serif" />
+      inner = <Label {...UI_FONT_BODY} key="fail" value={blessingState.failedMessage} fontSize={S(24)} color={MUTED} />
     } else if (blessingState.alreadyUsed) {
-      inner = <Label key="already" value="You have already received the blessing today" fontSize={S(24)} color={MUTED} font="sans-serif" />
+      inner = <Label {...UI_FONT_BODY} key="already" value="You have already received the blessing today" fontSize={S(24)} color={MUTED} />
     } else {
       // Flying coins
       const coins: any[] = []
@@ -50,12 +52,12 @@ export class BlessingCompletedLayer extends Layer {
       }
       inner = (
         <UiEntity key="ok" uiTransform={{ flexDirection: 'column', alignItems: 'center' }}>
-          <Label value="Blessing Received!" fontSize={S(38)} color={GOLD} font="sans-serif" />
+          <Label {...UI_FONT_BOLD} value="Blessing Received!" fontSize={S(38)} color={GOLD} />
           <UiEntity uiTransform={{ height: S(12) }} />
           <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
             <UiEntity uiTransform={{ width: S(36), height: S(36), margin: { right: S(8) } }}
               uiBackground={{ textureMode: 'stretch', texture: { src: 'assets/images/coin.png' }, color: Color4.White() }} />
-            <Label value="+6" fontSize={S(50)} color={GOLD} font="sans-serif" />
+            <Label {...UI_FONT_BOLD} value="+6" fontSize={S(50)} color={GOLD} />
           </UiEntity>
           <UiEntity uiTransform={{ positionType: 'relative', width: 1, height: 1, pointerFilter: 'none' }}>{coins}</UiEntity>
         </UiEntity>

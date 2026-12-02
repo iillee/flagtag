@@ -2,12 +2,13 @@ import ReactEcs, { UiEntity } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { Layer, ZoneType } from '@stom66/dcl-ui-component-kit'
 
-import { TUTORIAL_ATLAS } from '../../shared/tutorialCards'
+import { tutorialWarmupSprites } from '../../shared/tutorialCards'
 
 // MARK: TutorialPreloadLayer
-// Always-mounted 1px off-canvas sample of the tutorial atlas, so the UI texture
-// cache starts the fetch even if the help overlay is hidden, and so every panel's
-// icons share one already-loaded sheet.
+// Always-mounted 32px off-canvas samples of every tutorial atlas, using the
+// same UVs as card 1, so the UI texture cache starts the fetch even if the
+// help overlay is hidden. 1px / near-zero alpha samples can be skipped by
+// the renderer, so these are opaque and large enough to sample.
 export class TutorialPreloadLayer extends Layer {
   constructor() {
     super({
@@ -26,17 +27,24 @@ export class TutorialPreloadLayer extends Layer {
   }
 
   protected body() {
-    return [
+    return tutorialWarmupSprites().map((s, i) => (
       <UiEntity
-        key="atlas"
-        uiTransform={{ width: 1, height: 1, pointerFilter: 'none' }}
+        key={`atlas-${i}`}
+        uiTransform={{
+          width: 32,
+          height: 32,
+          pointerFilter: 'none',
+          positionType: 'absolute',
+          position: { left: -80 - i * 40, top: -80 },
+        }}
         uiBackground={{
           textureMode: 'stretch',
-          texture: { src: TUTORIAL_ATLAS.src, wrapMode: 'clamp' },
-          color: Color4.create(1, 1, 1, 0.01),
+          texture: { src: s.src, wrapMode: 'clamp' },
+          uvs: s.uvs as number[],
+          color: Color4.White(),
         }}
-      />,
-    ]
+      />
+    ))
   }
 }
 

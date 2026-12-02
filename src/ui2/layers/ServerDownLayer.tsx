@@ -1,5 +1,7 @@
 import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Background, Layer, ZoneType, getTheme } from '@stom66/dcl-ui-component-kit'
+import { UI_FONT_BOLD, UI_FONT_BODY } from '../../shared/uiFonts'
+
 
 import { CloseButton } from '../../ui/components/CloseButton'
 import { playClickSound } from '../../ui/uiSounds'
@@ -49,11 +51,11 @@ export class ServerDownLayer extends Layer {
         >
           <Background backgroundColor={theme.colors.body} borderRadius={theme.border.radiusLarge} />
           <CloseButton hoverKey="closeServerDown" onClose={() => { serverDownState.dismissedAt = Date.now(); serverDownState.visible = false }} />
-          <Label value="Server Disconnected" fontSize={S(32)} color={GOLD} font="sans-serif"
+          <Label {...UI_FONT_BOLD} value="Server Disconnected" fontSize={S(32)} color={GOLD}
             uiTransform={{ margin: { bottom: S(8) } }} />
-          <Label
+          <Label {...UI_FONT_BODY}
             value={`all players please leave scene\nfor 5 minutes while server resets`}
-            fontSize={S(18)} color={LIGHT_GREY} font="sans-serif"
+            fontSize={S(18)} color={LIGHT_GREY}
             uiTransform={{ width: S(380), height: S(48) }}
             textAlign="middle-center"
           />
