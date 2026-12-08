@@ -145,7 +145,20 @@ export const STRINGS = {
   'ability.throw': { en: 'THROW', es: 'LANZAR', pt: 'LANÇAR' },
   'ability.drop': { en: 'DROP', es: 'SOLTAR', pt: 'SOLTAR' },
   'ability.throw.short': { en: 'THROW', es: 'LANZAR', pt: 'LANÇAR' },
-  'ability.drop.short': { en: 'DROP', es: 'SOLTAR', pt: 'SOLTAR' }
+  'ability.drop.short': { en: 'DROP', es: 'SOLTAR', pt: 'SOLTAR' },
+
+  // ── In-world leaderboard board (3D TextShapes) ──
+  'board.title': { en: 'LEADERBOARD', es: 'CLASIFICACIÓN', pt: 'CLASSIFICAÇÃO' },
+  'board.tab.daily': { en: 'DAILY', es: 'DIARIO', pt: 'DIÁRIO' },
+  'board.tab.alltime': { en: 'ALL TIME', es: 'HISTÓRICO', pt: 'HISTÓRICO' },
+  'board.tab.latest': { en: 'LATEST', es: 'ÚLTIMAS', pt: 'ÚLTIMAS' },
+  'board.hover.daily': { en: 'Daily Wins', es: 'Victorias del día', pt: 'Vitórias do dia' },
+  'board.hover.alltime': { en: 'All Time', es: 'Histórico', pt: 'Histórico' },
+  'board.hover.latest': { en: 'Latest Rounds', es: 'Últimas rondas', pt: 'Últimas rodadas' },
+  'board.hover.prev': { en: 'Previous Page', es: 'Página anterior', pt: 'Página anterior' },
+  'board.hover.next': { en: 'Next Page', es: 'Página siguiente', pt: 'Próxima página' },
+  'board.round': { en: 'ROUND', es: 'RONDA', pt: 'RODADA' },
+  'board.latest.empty': { en: 'No rounds yet', es: 'Aún no hay rondas', pt: 'Ainda não há rodadas' }
 } satisfies Record<string, Entry>
 
 export type StringKey = keyof typeof STRINGS

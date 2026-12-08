@@ -5,6 +5,7 @@
 import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { isMobile } from '@dcl/sdk/platform'
+import { fitTextBox } from '../../shared/textMetrics'
 import { S, GOLD, GREY, LIGHT_GREY, BRIGHT_WHITE, CORAL_RED, PANEL_BG, MOBILE_POPUP_SCALE } from '../uiConstants'
 import { playClickSound } from '../uiSounds'
 import { hideChestPopup } from '../uiState'
@@ -121,7 +122,8 @@ export function ChestPopup() {
   // Mobile scale multiplier — bump this to grow the whole chest UI on mobile.
   const MS = 1.5 * MOBILE_POPUP_SCALE // baseline 1.5, scaled by MOBILE_POPUP_SCALE
   const m = (v: number) => Math.round(v * MS)
-  const panelWidth = mobile ? m(500) : S(620)
+  // Mobile panel is wider than before (500 -> 600) so the longest card names ("Digital Water", "Sprite Sprint") fit one line in Interstate.
+  const panelWidth = mobile ? m(600) : S(620)
   const pad = mobile ? m(20) : S(20)
   const r = mobile ? m(20) : S(20)
 
@@ -296,12 +298,14 @@ export function ChestPopup() {
 
                 {/* Item name */}
                 <Label {...UI_FONT_BOLD} value={item.label} fontSize={mobile ? m(18) : S(16)} color={equipped ? GOLD : owned ? LIGHT_GREY : GREY}
-                  uiTransform={{ margin: { top: mobile ? m(4) : S(4) }, pointerFilter: 'none' }} />
+                  textWrap={mobile ? 'nowrap' : undefined}
+                  uiTransform={{ margin: { top: mobile ? m(4) : S(4) }, pointerFilter: 'none', ...(mobile ? fitTextBox(item.label, m(18), true) : {}) }} />
 
                 {/* Author (music only) */}
                 {musicItem && (
                   <Label {...UI_FONT_BODY} value={musicItem.author} fontSize={mobile ? m(14) : S(12)} color={GREY}
-                    uiTransform={{ margin: { top: mobile ? m(1) : S(1) }, pointerFilter: 'none' }} />
+                    textWrap={mobile ? 'nowrap' : undefined}
+                    uiTransform={{ margin: { top: mobile ? m(1) : S(1) }, pointerFilter: 'none', ...(mobile ? fitTextBox(musicItem.author, m(14), false) : {}) }} />
                 )}
 
                 {/* Status / Price area */}

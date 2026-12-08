@@ -35,7 +35,7 @@ import { markIdleActivity } from '../../gameState/idleFollowState'
 import { beginTutorialOrbitDrag, endTutorialOrbitDrag } from '../../gameState/tutorialOrbitState'
 import { hover, notifyOverlayClosed } from '../uiState'
 import { setWinConditionOverlayVisible, getTutorialPage, setTutorialPage, getHelpMenuAnim, markHelpMenuAnimStarted, isHelpMenuClosing, finishHelpMenuClose } from '../../gameState/overlayState'
-import { TUTORIAL_ATLAS, TUTORIAL_CARDS, TUTORIAL_NAV, CARD1_ANIM_LEFT_EXTEND, CARD2_ANIM_LEFT_EXTEND, card1RowsAt, card2RowsAt, tutorialWarmupSprites, tutorialBodyCopies, type IconItem, type IconRow, type TutorialCard } from '../../shared/tutorialCards'
+import { TUTORIAL_ATLAS, TUTORIAL_CARDS, TUTORIAL_NAV, CARD1_ANIM_LEFT_EXTEND, CARD2_ANIM_LEFT_EXTEND, card1RowsAt, card2RowsAt, card3RowsAt, tutorialWarmupSprites, tutorialBodyCopies, type IconItem, type IconRow, type TutorialCard } from '../../shared/tutorialCards'
 import {
   TL, tutorialMetrics, tutorialSkinnyBody, tutorialBodySlotHeight, BODY_PILL, navChevronSize, iconGroupSize, iconGroupScale, balancedTwoLineTitle, tutorialBadgeLeft, tutorialBadgeBoxW
 } from '../../shared/tutorialLayout'
@@ -43,6 +43,7 @@ import { t, getLang, LANGS, LANG_LABEL } from '../../shared/i18n'
 import { chooseLang } from '../../gameState/langPreference'
 import { stepBodyReveal, TUTORIAL_BODY_LEAVE_GRACE_MS, tutorialNavPulseScale, tutorialNavPulseWave, TUTORIAL_NAV_PULSE, centeredPulseBox } from '../../shared/tutorialHover'
 import { tutorialDragCatcherRects } from '../../shared/tutorialClickIgnore'
+import { mobileHelpDock } from '../../shared/mobileLayout'
 import { cardSlideProgress, cardSlideX, helpMenuOffsetY, startNavProgress, startNavTargetWidth, startNavWidth, startNavFont, startNavPickLabel } from '../../shared/helpMenuAnim'
 import { UI_FONT_BOLD, UI_FONT_BODY, UI_FONT_SYMBOL } from '../../shared/uiFonts'
 
@@ -70,6 +71,7 @@ let bodyHideAt = 0
 let bodyPage = -1
 let card1AnimStartedAt = -1
 let card2AnimStartedAt = -1
+let card3AnimStartedAt = -1
 let bodyRevealAt = 0
 let cardSlideFrom = 0
 let cardSlideDir: 1 | -1 = 1
@@ -99,7 +101,11 @@ export function HowToPlayOverlay() {
   const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
   const cw = canvas && canvas.width > 0 ? canvas.width : 1920
   const ch = canvas && canvas.height > 0 ? canvas.height : 1080
-  const m = tutorialMetrics(cw, ch, { mobile })
+  // Landscape phone: the strip is docked at the bottom, between the Explorer's emote button
+  // (bottom-left) and jump button (bottom-right). Desktop and portrait are untouched.
+  const dock = mobile ? mobileHelpDock(cw, ch) : null
+  const m = tutorialMetrics(cw, ch, { mobile, maxStripW: dock ? dock.maxStripW : undefined })
+  const docked = dock !== null && !m.stacked
   const u = (v: number) => Math.round(v * m.scale)
 
   const total = TUTORIAL_CARDS.length
@@ -163,6 +169,11 @@ export function HowToPlayOverlay() {
   } else {
     card2AnimStartedAt = -1
   }
+  if (slidePages.includes(2)) {
+    if (card3AnimStartedAt < 0) card3AnimStartedAt = nowMs
+  } else {
+    card3AnimStartedAt = -1
+  }
   if (bodyHideAt > 0 && nowMs >= bodyHideAt) { bodyHover = false; bodyHideAt = 0 }
   if (bodyRevealAt === 0) bodyRevealAt = nowMs
   const revealDt = Math.min(0.05, Math.max(0, (nowMs - bodyRevealAt) / 1000))
@@ -198,7 +209,9 @@ export function HowToPlayOverlay() {
       ? card1RowsAt(nowMs - card1AnimStartedAt)
       : pageIndex === 1
         ? card2RowsAt(nowMs - card2AnimStartedAt)
-        : faceCard.rows
+        : pageIndex === 2
+          ? card3RowsAt(nowMs - card3AnimStartedAt)
+          : faceCard.rows
     const extend = !m.stacked && pageIndex === 0
       ? CARD1_ANIM_LEFT_EXTEND
       : !m.stacked && pageIndex === 1
@@ -715,14 +728,19 @@ export function HowToPlayOverlay() {
   const bodyLeft = u(m.navW + m.gap + m.leftColW + m.gap) + Math.round((u(m.bodyW) - bodyPill.width) / 2)
   const bodyTop = u(m.panelH + m.gap)
   const dropH = Math.max(1, Math.round(bodyPill.height * bodyReveal))
+  // Docked at the bottom there is no room under the banner, so the body pill opens upward.
+  const bodyTopPos = docked ? -(dropH + u(m.gap)) : bodyTop
   // Reserved for the tallest body in any language, so the strip never jumps when
   // the card or language changes. The pill still hugs its own text and grows down.
-  const bodySlotH = tutorialBodySlotHeight(tutorialBodyCopies(), m.bodyW, m.bodyFont, BODY_PILL.lineHeight, mobile, m.scale)
+  const bodySlotH = docked ? 0 : tutorialBodySlotHeight(tutorialBodyCopies(), m.bodyW, m.bodyFont, BODY_PILL.lineHeight, mobile, m.scale)
 
   const menuAnim = getHelpMenuAnim()
   if (menuAnim.kind !== 'idle' && menuAnim.startedAt === 0) markHelpMenuAnimStarted(nowMs)
   const animStarted = menuAnim.startedAt === 0 ? nowMs : menuAnim.startedAt
-  const travel = u(m.panelH) + u(TL.bottomMargin + m.gap) + bodySlotH + u(40)
+  // Docked (landscape phone): the strip sits dock.bottomGap above the bottom edge, no body slot under it.
+  const travel = docked && dock
+    ? u(m.panelH) + dock.bottomGap + u(40)
+    : u(m.panelH) + u(TL.bottomMargin + m.gap) + bodySlotH + u(40)
   const menuMotion = helpMenuOffsetY(menuAnim.kind, (nowMs - animStarted) / 1000, travel)
   if (menuAnim.kind === 'exit' && menuMotion.done) finishHelpMenuClose()
 
@@ -748,10 +766,11 @@ export function HowToPlayOverlay() {
         <UiEntity
           uiTransform={{
             positionType: 'absolute',
-            position: { left: bodyLeft, top: bodyTop },
+            position: { left: bodyLeft, top: bodyTopPos },
             width: bodyPill.width,
             height: dropH,
             overflow: 'hidden',
+            ...(docked ? ({ flexDirection: 'column', justifyContent: 'flex-end' } as const) : {}),
           }}
         >
           {bodyBox}
@@ -771,6 +790,8 @@ export function HowToPlayOverlay() {
         justifyContent: 'flex-end',
         alignItems: 'center',
         padding: { bottom: u(TL.bottomMargin + m.gap) + bodySlotH },
+        // Landscape phone: dock at the bottom, between the emote and jump buttons.
+        ...(docked && dock ? { padding: { bottom: dock.bottomGap, left: dock.padLeft, right: dock.padRight } } : {}),
       }}
     >
       {/* Behind the strip: click-and-drag to orbit. Leaves the Explorer sidebar and chat uncovered. Buttons and HUD sit on top and keep their own hits. A short click does not close help. */}

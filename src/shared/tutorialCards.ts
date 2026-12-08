@@ -4,9 +4,10 @@
  *
  * Each card is COMPOSED at runtime (see ui/screens/HowToPlay.tsx): a dark rounded panel,
  * a live '1/4' badge, a live yellow title and icon sprites sampled from 1024×1024
- * atlases (assets/images/tutorial/atlas-ui-v9.png, atlas-anim-v9.png, atlas-anim-card2-v10.png)
+ * atlases (assets/images/tutorial/atlas-ui-v9.png, atlas-anim-v9.png, atlas-anim-card2-v11.png)
  * via UV quads. DCL's documented texture max is 1024px; a prior 1024×2048 sheet failed
- * to load in the live world (grey cards and missing chevrons). All sheets are preloaded at
+ * to load in the live world (grey cards and missing chevrons), and a fourth 1024 sheet for
+ * card 3 is packed onto the card-2 atlas so we do not add another live texture. All sheets are preloaded at
  * scene start (systems/tutorialTexturePreload.ts) so first-time players see the art.
  *
  * Icon sizes are in "art px": the pixel size of each atlas cell, which is also the
@@ -30,12 +31,15 @@ export const TUTORIAL_ANIM_ATLAS = {
   h: 1024
 } as const
 
-/** Card-2 throw / banana frames. Third 1024 sheet so card 1 and card 2 loops both fit. */
+/** Card-2 throw / banana frames and card-3 podium frames. Third 1024 sheet; card 3 sits in the free space below the card 2 rows. */
 export const TUTORIAL_ANIM_CARD2_ATLAS = {
-  src: 'assets/images/tutorial/atlas-anim-card2-v10.png',
+  src: 'assets/images/tutorial/atlas-anim-card2-v11.png',
   w: 1024,
   h: 1024
 } as const
+
+/** Card 3 shares TUTORIAL_ANIM_CARD2_ATLAS (kept as an alias so existing call sites stay valid). */
+export const TUTORIAL_ANIM_CARD3_ATLAS = TUTORIAL_ANIM_CARD2_ATLAS
 
 export function tutorialAtlasSources(): readonly string[] {
   return [TUTORIAL_ATLAS.src, TUTORIAL_ANIM_ATLAS.src, TUTORIAL_ANIM_CARD2_ATLAS.src]
@@ -257,6 +261,45 @@ export function card2RowsAt(elapsedMs: number): readonly IconRow[] {
   ]
 }
 
+/** Card 3: empty podium, players appear, then coins and a credit gem arrive together (gem to the right of the stack). */
+export const CARD3_ANIM = {
+  w: 496,
+  h: 172,
+  frameMs: [400, 400, 800] as const,
+  frames: [
+    sprite('p3-anim-1', 496, 172, 2, 650, TUTORIAL_ANIM_CARD2_ATLAS),
+    sprite('p3-anim-2', 496, 172, 502, 650, TUTORIAL_ANIM_CARD2_ATLAS),
+    sprite('p3-anim-3', 496, 172, 2, 824, TUTORIAL_ANIM_CARD2_ATLAS)
+  ]
+} as const
+
+/** First-frame still, packed on the shared card-2/card-3 anim sheet (the UI atlas has no 496x172 hole). */
+export const CARD3_FALLBACK = CARD3_ANIM.frames[0]
+
+export function card3AnimPeriodMs(): number {
+  let sum = 0
+  for (const ms of CARD3_ANIM.frameMs) sum += ms
+  return sum
+}
+
+export function card3AnimIndex(elapsedMs: number): number {
+  const period = card3AnimPeriodMs()
+  let t = ((elapsedMs % period) + period) % period
+  for (let i = 0; i < CARD3_ANIM.frameMs.length; i++) {
+    if (t < CARD3_ANIM.frameMs[i]) return i
+    t -= CARD3_ANIM.frameMs[i]
+  }
+  return CARD3_ANIM.frames.length - 1
+}
+
+export function card3RowsAt(elapsedMs: number): readonly IconRow[] {
+  const ready = elapsedMs >= CARD1_ANIM_WARMUP_MS
+  const frame = ready
+    ? CARD3_ANIM.frames[card3AnimIndex(elapsedMs - CARD1_ANIM_WARMUP_MS)]
+    : CARD3_FALLBACK
+  return [{ gap: 0, items: [frame] }]
+}
+
 const CARD1_SCORE: readonly IconItem[] = [
   { kind: 'text', text: '+1 PT', w: 180, h: 85, font: 46, subKey: 'tutorial.c1.perSecond', subFont: 24 }
 ]
@@ -312,8 +355,8 @@ export const TUTORIAL_CARDS: readonly TutorialCard[] = [
     bodyMobile: 'tutorial.c2.body.mobile'
   },
   {
-    // 3/4: podium, then coins
-    rows: [{ gap: 44, items: [sprite("p3-podium", 450, 144, 2, 316), sprite("p3-coins", 193, 119, 610, 316)] }],
+    // 3/4: looping podium, then credit, then coins
+    rows: card3RowsAt(0),
     align: 'center',
     title: 'tutorial.c3.title',
     body: 'tutorial.c3.body'
@@ -359,6 +402,6 @@ export function tutorialIconSprites(): IconSprite[] {
 export function tutorialAtlasCells(): Array<{ id: string; w: number; h: number; uvs: readonly number[]; src: string }> {
   const fromCards = tutorialIconSprites()
   const seen = new Set(fromCards.map((s) => s.id))
-  const extraFrames = [...CARD1_ANIM.frames, ...CARD2_ANIM.eFrames, ...CARD2_ANIM.fFrames, CARD2_ANIM.banana, CARD2_ANIM.boomerang, CARD2_ANIM.boomerangStreak].filter((s) => !seen.has(s.id))
+  const extraFrames = [...CARD1_ANIM.frames, ...CARD2_ANIM.eFrames, ...CARD2_ANIM.fFrames, CARD2_ANIM.banana, CARD2_ANIM.boomerang, CARD2_ANIM.boomerangStreak, ...CARD3_ANIM.frames].filter((s) => !seen.has(s.id))
   return [...fromCards, ...extraFrames, TUTORIAL_NAV.chevronLeft, TUTORIAL_NAV.chevronRight]
 }

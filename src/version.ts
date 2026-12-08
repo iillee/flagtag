@@ -1,1 +1,1 @@
-export const GAME_VERSION = '2026.12.02-1537-0f10a97'
+export const GAME_VERSION = '2026.12.08-1147-6229247'

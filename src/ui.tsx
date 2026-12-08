@@ -15,6 +15,7 @@ import { executeTask, TouchScreenControls, InputAction } from '@dcl/sdk/ecs'
 import { isMobile } from '@dcl/sdk/platform'
 import { room } from './shared/messages'
 import { UI_FONT_BOLD, UI_FONT_BODY, UI_FONT_SYMBOL } from './shared/uiFonts'
+import { fitTextBox } from './shared/textMetrics'
 
 
 // State & infrastructure
@@ -630,6 +631,25 @@ import type { RoundEarnings } from './gameState/roundEarnings'
 export function CreditsScreen({ activeRoundEarnings, earnedUiPhase, earnedCoinsFlyProgress, creditsCountdown, mobile }: {
   activeRoundEarnings: RoundEarnings | null; earnedUiPhase: EarnedUiPhase; earnedCoinsFlyProgress: number; creditsCountdown: number; mobile: boolean
 }) {
+  // Mobile: Interstate is wider than the engine's text measure, so the "You Earned" panel is sized
+  // from the real text widths (ES/PT rows like "Tiempo con la bandera: +25" overflowed the old
+  // fixed 420 panel) and every row is a fitted single-line box. Desktop is untouched.
+  const earnedTitleText = t('hud.youEarned')
+  const earnedRows: string[] = []
+  if (activeRoundEarnings) {
+    earnedRows.push(t('hud.participation', { n: activeRoundEarnings.participation }))
+    if (activeRoundEarnings.holdTime > 0) earnedRows.push(t('hud.holdTime', { n: activeRoundEarnings.holdTime }))
+    if (activeRoundEarnings.placement > 0) earnedRows.push(t(activeRoundEarnings.rank === 1 ? 'hud.place1' : activeRoundEarnings.rank === 2 ? 'hud.place2' : 'hud.place3', { n: activeRoundEarnings.placement }))
+    if (activeRoundEarnings.rank === 1) earnedRows.push(t('hud.winningFlag'))
+  }
+  const earnedContentW = Math.max(
+    fitTextBox(earnedTitleText, 56, true).width,
+    ...earnedRows.map((r) => fitTextBox(r, 34, false).width),
+    activeRoundEarnings ? fitTextBox(`+${activeRoundEarnings.total}`, 76, true).width + 62 : 0
+  )
+  const earnedPanelW = Math.max(420, earnedContentW + 48 + 12)
+  const mobileText = (value: string, font: number, bold: boolean) =>
+    mobile ? { textWrap: 'nowrap' as const, uiTransform: fitTextBox(value, font, bold) } : {}
   return (
     <UiEntity uiTransform={{ positionType: 'absolute', position: { top: 0, left: 0 }, flexDirection: 'column', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', pointerFilter: 'none' }}>
       {/* No earnings fallback */}
@@ -644,10 +664,10 @@ export function CreditsScreen({ activeRoundEarnings, earnedUiPhase, earnedCoinsF
       {/* Earnings breakdown */}
       {activeRoundEarnings && (
         <UiEntity uiTransform={{ flexDirection: 'column', alignItems: 'center' }}>
-          <UiEntity uiTransform={{ width: mobile ? 420 : S(320), padding: { top: mobile ? 20 : S(22), bottom: mobile ? 24 : S(28), left: mobile ? 24 : S(18), right: mobile ? 24 : S(18) }, flexDirection: 'column', alignItems: 'center' }}
+          <UiEntity uiTransform={{ width: mobile ? earnedPanelW : S(320), padding: { top: mobile ? 20 : S(22), bottom: mobile ? 24 : S(28), left: mobile ? 24 : S(18), right: mobile ? 24 : S(18) }, flexDirection: 'column', alignItems: 'center' }}
             uiBackground={{ textureMode: 'nine-slices', texture: { src: 'assets/images/rounded-outline.png' }, textureSlices: { top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 }, color: Color4.White() }}
           >
-            <Label {...UI_FONT_BOLD} value={t('hud.youEarned')} fontSize={mobile ? 56 : S(46)} color={GOLD} />
+            <Label {...UI_FONT_BOLD} value={earnedTitleText} fontSize={mobile ? 56 : S(46)} color={GOLD} {...mobileText(earnedTitleText, 56, true)} />
             <UiEntity uiTransform={{ height: mobile ? 16 : S(18) }} />
             <UiEntity uiTransform={{ flexDirection: 'row', alignItems: 'center' }}>
               <UiEntity uiTransform={{ width: mobile ? 48 : S(48), height: mobile ? 48 : S(48), margin: { right: mobile ? 14 : S(14) } }}
@@ -655,10 +675,10 @@ export function CreditsScreen({ activeRoundEarnings, earnedUiPhase, earnedCoinsF
               <Label {...UI_FONT_BOLD} value={`+${activeRoundEarnings.total}`} fontSize={mobile ? 76 : S(62)} color={GOLD} />
             </UiEntity>
             <UiEntity uiTransform={{ height: mobile ? 20 : S(20) }} />
-            <Label {...UI_FONT_BODY} value={t('hud.participation', { n: activeRoundEarnings.participation })} fontSize={mobile ? 34 : S(21)} color={LIGHT_GREY} />
-            {activeRoundEarnings.holdTime > 0 && <Label {...UI_FONT_BODY} value={t('hud.holdTime', { n: activeRoundEarnings.holdTime })} fontSize={mobile ? 34 : S(21)} color={LIGHT_GREY} />}
-            {activeRoundEarnings.placement > 0 && <Label {...UI_FONT_BODY} value={t(activeRoundEarnings.rank === 1 ? 'hud.place1' : activeRoundEarnings.rank === 2 ? 'hud.place2' : 'hud.place3', { n: activeRoundEarnings.placement })} fontSize={mobile ? 34 : S(21)} color={activeRoundEarnings.rank === 1 ? GOLD : activeRoundEarnings.rank === 2 ? SILVER : BRONZE} />}
-            {activeRoundEarnings.rank === 1 && <Label {...UI_FONT_BODY} value={t('hud.winningFlag')} fontSize={mobile ? 34 : S(21)} color={GOLD} />}
+            <Label {...UI_FONT_BODY} value={t('hud.participation', { n: activeRoundEarnings.participation })} fontSize={mobile ? 34 : S(21)} color={LIGHT_GREY} {...mobileText(t('hud.participation', { n: activeRoundEarnings.participation }), 34, false)} />
+            {activeRoundEarnings.holdTime > 0 && <Label {...UI_FONT_BODY} value={t('hud.holdTime', { n: activeRoundEarnings.holdTime })} fontSize={mobile ? 34 : S(21)} color={LIGHT_GREY} {...mobileText(t('hud.holdTime', { n: activeRoundEarnings.holdTime }), 34, false)} />}
+            {activeRoundEarnings.placement > 0 && <Label {...UI_FONT_BODY} value={t(activeRoundEarnings.rank === 1 ? 'hud.place1' : activeRoundEarnings.rank === 2 ? 'hud.place2' : 'hud.place3', { n: activeRoundEarnings.placement })} fontSize={mobile ? 34 : S(21)} color={activeRoundEarnings.rank === 1 ? GOLD : activeRoundEarnings.rank === 2 ? SILVER : BRONZE} {...mobileText(t(activeRoundEarnings.rank === 1 ? 'hud.place1' : activeRoundEarnings.rank === 2 ? 'hud.place2' : 'hud.place3', { n: activeRoundEarnings.placement }), 34, false)} />}
+            {activeRoundEarnings.rank === 1 && <Label {...UI_FONT_BODY} value={t('hud.winningFlag')} fontSize={mobile ? 34 : S(21)} color={GOLD} {...mobileText(t('hud.winningFlag'), 34, false)} />}
           </UiEntity>
 
           {/* Flying coins */}
@@ -671,7 +691,7 @@ export function CreditsScreen({ activeRoundEarnings, earnedUiPhase, earnedCoinsF
             const startYBase = 60 * CS
             const riseHeight = 300 * CS
             const coinSize = mobile ? 56 : S(24)
-            const centerLeft = mobile ? 210 : S(200) // horizontal center of panel (panel w ≈ 420 on mobile)
+            const centerLeft = mobile ? Math.round(earnedPanelW / 2) : S(200) // horizontal center of panel (420+ on mobile, grows with the text)
             const coins = []
             for (let i = 0; i < numCoins; i++) {
               const angle = (i / numCoins) * Math.PI * 2

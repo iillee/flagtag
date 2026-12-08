@@ -4,6 +4,7 @@ import { getPlayer } from '@dcl/sdk/players'
 import { isMobile } from '@dcl/sdk/platform'
 import { Background, Layer, ZoneType } from '@stom66/dcl-ui-component-kit'
 import { UI_FONT_BOLD } from '../../shared/uiFonts'
+import { fitTextBox } from '../../shared/textMetrics'
 
 
 import { S } from '../../ui/uiConstants'
@@ -45,7 +46,7 @@ export class LightningWarningLayer extends Layer {
             onMouseDown={() => { requestManualDrop() }}
           >
             <Background backgroundColor={Color4.create(0.15, 0.1, 0.05, 0.92)} borderRadius={14} />
-            <Label {...UI_FONT_BOLD} value={t('lightning.dropMobile')} fontSize={38} color={gold} />
+            <Label {...UI_FONT_BOLD} value={t('lightning.dropMobile')} fontSize={38} color={gold} textWrap="nowrap" uiTransform={fitTextBox(t('lightning.dropMobile'), 38, true)} />
           </UiEntity>
         </UiEntity>,
       ]

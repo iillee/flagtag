@@ -54,6 +54,7 @@ import { playerNames } from './serverState'
 import { syncEntity } from '@dcl/sdk/network'
 import { EnvVar } from '@dcl/sdk/server'
 import { storageGet, safeStorageSystem } from './safeStorage'
+import { initRoundHistory } from './roundHistoryStore'
 import {
   Flag, FlagState, PlayerFlagHoldTime, CountdownTimer,
   LeaderboardState, AllTimeLeaderboardState,
@@ -151,6 +152,7 @@ export async function setupServer(): Promise<void> {
     })(),
     loadVisitorData(),
     restoreMonthlyVisitorData(),
+    initRoundHistory(), // Latest-rounds tab; never throws
   ])
 
   // ── Reconcile stale CRDT hold-time entities ──

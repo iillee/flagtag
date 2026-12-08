@@ -13,6 +13,7 @@ import { HUD_PANEL_BG, HUD_PANEL_BG_OPAQUE, HUD_ACCENT_YELLOW, hudCornerRadius, 
 import { abilityTipGeom } from '../../shared/abilityTooltip'
 import { slotBorderColor } from '../../shared/abilityLoad'
 import { UI_FONT_BOLD } from '../../shared/uiFonts'
+import { fitTextBox } from '../../shared/textMetrics'
 
 
 const BORDER_W = 4
@@ -173,7 +174,9 @@ export function AbilitySlot(p: AbilitySlotProps) {
             fontSize={g.fontPx}
             color={FG_BLACK}
             textAlign="middle-left"
-            uiTransform={{ width: 'auto', height: g.labelH }}
+            // Mobile: fitted width from Interstate's real glyph advances so "LANÇAR" / "SOLTAR" can never wrap off the pill.
+            textWrap={mobile ? 'nowrap' : undefined}
+            uiTransform={mobile ? { width: fitTextBox(tipValue, g.fontPx, true).width, height: g.labelH } : { width: 'auto', height: g.labelH }}
           />
         </UiEntity>
       )}

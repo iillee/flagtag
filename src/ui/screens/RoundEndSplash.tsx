@@ -5,11 +5,13 @@
 import ReactEcs, { UiEntity, Label } from '@dcl/sdk/react-ecs'
 import { Color4 } from '@dcl/sdk/math'
 import { isMobile } from '@dcl/sdk/platform'
+import { engine, UiCanvasInformation } from '@dcl/sdk/ecs'
 import { S, GOLD, SILVER, BRONZE, LIGHT_GREY, CLOSE_GREY, PANEL_BG } from '../uiConstants'
 import { playClickSound } from '../uiSounds'
 import { splashState, cinematicState, notifyOverlayClosed } from '../uiState'
 import { t } from '../../shared/i18n'
 import { UI_FONT_BOLD } from '../../shared/uiFonts'
+import { fitTextBox } from '../../shared/textMetrics'
 
 
 export function RoundEndSplash() {
@@ -18,6 +20,16 @@ export function RoundEndSplash() {
   const cinematicShowing = cinematicState.showing
 
   if (!splashState.visible || !cinematicShowing || splashPlayers.length === 0) return null
+
+  const titleText = splashPlayers.length === 1 || splashPlayers[0].place < (splashPlayers[1]?.place ?? Infinity)
+    ? t('hud.wins', { name: splashPlayers[0].name })
+    : t('hud.roundOver')
+  // Mobile: the title is a fitted single-line box, and the panel grows (up to 92% of the canvas)
+  // when a long name + "venceu!" is wider than the usual 40%, instead of wrapping or clipping.
+  const canvas = UiCanvasInformation.getOrNull(engine.RootEntity)
+  const canvasW = canvas && canvas.width > 0 ? canvas.width : 1616
+  const titleBox = fitTextBox(titleText, 42, true)
+  const mobilePanelW = Math.min(Math.round(canvasW * 0.92), Math.max(Math.round(canvasW * 0.4), titleBox.width + 48 + 16))
 
   return (
     <UiEntity
@@ -36,7 +48,7 @@ export function RoundEndSplash() {
       <UiEntity
         uiTransform={{
           positionType: 'relative',
-          width: mobile ? '40%' : S(360),
+          width: mobile ? mobilePanelW : S(360),
           minHeight: mobile ? 80 : S(220),
           flexDirection: 'column',
           alignItems: 'center',
@@ -51,11 +63,10 @@ export function RoundEndSplash() {
       >
         <UiEntity uiTransform={{ flexDirection: 'column', alignItems: 'center', width: '100%' }}>
           <Label {...UI_FONT_BOLD}
-            value={splashPlayers.length === 1 || splashPlayers[0].place < (splashPlayers[1]?.place ?? Infinity)
-              ? t('hud.wins', { name: splashPlayers[0].name })
-              : t('hud.roundOver')}
+            value={titleText}
             fontSize={mobile ? 42 : S(36)}
             color={GOLD}
+            {...(mobile ? { textWrap: 'nowrap' as const, uiTransform: titleBox } : {})}
           />
           {!mobile && <UiEntity uiTransform={{ height: S(28) }} />}
           {!mobile && splashPlayers.map((p, i) => {

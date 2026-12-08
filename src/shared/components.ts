@@ -83,6 +83,15 @@ export const AllTimeLeaderboardState = engine.defineComponent('ctf-alltime-leade
 
 AllTimeLeaderboardState.validateBeforeChange((value) => value.senderAddress === AUTH_SERVER_PEER_ID)
 
+// ── Recent rounds ("Latest" tab) — last podiums, newest first (synced from server) ──
+// JSON array of { id, end, p: [[name, seconds, place]...], x? } — see shared/roundHistory.ts.
+
+export const RoundHistoryState = engine.defineComponent('ctf-round-history-state', {
+  json: Schemas.String,
+}, { json: '[]' })
+
+RoundHistoryState.validateBeforeChange((value) => value.senderAddress === AUTH_SERVER_PEER_ID)
+
 // ── Monthly Leaderboard state (synced from server) ──
 
 export const MonthlyLeaderboardState = engine.defineComponent('ctf-monthly-leaderboard-state', {
@@ -215,7 +224,8 @@ export enum SyncIds {
   VISITOR_ANALYTICS = 202,
   ALLTIME_LEADERBOARD = 203,
   MONTHLY_LEADERBOARD = 204,
-  MONTHLY_VISITOR_ANALYTICS = 205
+  MONTHLY_VISITOR_ANALYTICS = 205,
+  ROUND_HISTORY = 206
 }
 
 // ── Portal components (must be registered before engine seals) ──

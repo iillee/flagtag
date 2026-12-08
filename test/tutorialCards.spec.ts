@@ -1,8 +1,8 @@
 import * as fs from 'fs'
 import * as path from 'path'
 import {
-  TUTORIAL_ATLAS, TUTORIAL_ANIM_ATLAS, TUTORIAL_ANIM_CARD2_ATLAS, TUTORIAL_ATLAS_MAX_DIM, TUTORIAL_CARDS, TUTORIAL_NAV, CARD1_ANIM, CARD1_FALLBACK, CARD1_ANIM_WARMUP_MS, CARD2_ANIM, CARD2_FALLBACK_E, CARD2_FALLBACK_F, CARD2_ANIM_LEFT_EXTEND, atlasRect, atlasUvs,
-  tutorialAtlasSources, tutorialWarmupSprites, tutorialIconSprites, tutorialAtlasCells, card1AnimIndex, card1AnimPeriodMs, card1RowsAt, card2AnimIndex, card2AnimPeriodMs, card2RowsAt
+  TUTORIAL_ATLAS, TUTORIAL_ANIM_ATLAS, TUTORIAL_ANIM_CARD2_ATLAS, TUTORIAL_ANIM_CARD3_ATLAS, TUTORIAL_ATLAS_MAX_DIM, TUTORIAL_CARDS, TUTORIAL_NAV, CARD1_ANIM, CARD1_FALLBACK, CARD1_ANIM_WARMUP_MS, CARD2_ANIM, CARD2_FALLBACK_E, CARD2_FALLBACK_F, CARD2_ANIM_LEFT_EXTEND, CARD3_ANIM, CARD3_FALLBACK, atlasRect, atlasUvs,
+  tutorialAtlasSources, tutorialWarmupSprites, tutorialIconSprites, tutorialAtlasCells, card1AnimIndex, card1AnimPeriodMs, card1RowsAt, card2AnimIndex, card2AnimPeriodMs, card2RowsAt, card3AnimIndex, card3AnimPeriodMs, card3RowsAt
 } from '../src/shared/tutorialCards'
 
 const ROOT = path.join(__dirname, '..')
@@ -54,6 +54,7 @@ describe('tutorial card art', () => {
 
   it('ships 1024×1024 RGBA atlases within the DCL texture cap', () => {
     expect(tutorialAtlasSources()).toEqual([TUTORIAL_ATLAS.src, TUTORIAL_ANIM_ATLAS.src, TUTORIAL_ANIM_CARD2_ATLAS.src])
+    expect(TUTORIAL_ANIM_CARD3_ATLAS.src).toBe(TUTORIAL_ANIM_CARD2_ATLAS.src)
     for (const atlas of [TUTORIAL_ATLAS, TUTORIAL_ANIM_ATLAS, TUTORIAL_ANIM_CARD2_ATLAS]) {
       expect(atlas.w).toBeLessThanOrEqual(TUTORIAL_ATLAS_MAX_DIM)
       expect(atlas.h).toBeLessThanOrEqual(TUTORIAL_ATLAS_MAX_DIM)
@@ -76,13 +77,20 @@ describe('tutorial card art', () => {
     expect(fs.existsSync(path.join(ROOT, 'assets/images/tutorial/atlas-ui-v8.png'))).toBe(false)
     expect(fs.existsSync(path.join(ROOT, 'assets/images/tutorial/atlas-anim-v8.png'))).toBe(false)
     expect(fs.existsSync(path.join(ROOT, 'assets/images/tutorial/atlas-anim-card2-v8.png'))).toBe(false)
+    expect(fs.existsSync(path.join(ROOT, 'assets/images/tutorial/atlas-anim-card2-v9.png'))).toBe(false)
+    expect(fs.existsSync(path.join(ROOT, TUTORIAL_ANIM_CARD2_ATLAS.src))).toBe(true)
+    expect(TUTORIAL_ANIM_CARD2_ATLAS.src).toContain('atlas-anim-card2-v11.png')
+    expect(fs.existsSync(path.join(ROOT, 'assets/images/tutorial/atlas-anim-card2-v10.png'))).toBe(false)
+    expect(fs.existsSync(path.join(ROOT, 'assets/images/tutorial/atlas-anim-card3-v1.png'))).toBe(false)
+    expect(fs.existsSync(path.join(ROOT, 'assets/images/tutorial/atlas-anim-card3-v2.png'))).toBe(false)
+    expect(fs.existsSync(path.join(ROOT, 'assets/images/tutorial/atlas-anim-card3-v3.png'))).toBe(false)
   })
 
   it('maps every icon and both chevrons to a unique, in-bounds atlas cell', () => {
     const sprites = tutorialIconSprites()
-    expect(sprites.length).toBeGreaterThanOrEqual(10)
+    expect(sprites.length).toBeGreaterThanOrEqual(8)
     const cells = tutorialAtlasCells()
-    const extraFrames = [...CARD1_ANIM.frames, ...CARD2_ANIM.eFrames, ...CARD2_ANIM.fFrames, CARD2_ANIM.banana, CARD2_ANIM.boomerang, CARD2_ANIM.boomerangStreak].filter((f) => !sprites.some((s) => s.id === f.id)).length
+    const extraFrames = [...CARD1_ANIM.frames, ...CARD2_ANIM.eFrames, ...CARD2_ANIM.fFrames, CARD2_ANIM.banana, CARD2_ANIM.boomerang, CARD2_ANIM.boomerangStreak, ...CARD3_ANIM.frames].filter((f) => !sprites.some((s) => s.id === f.id)).length
     expect(cells).toHaveLength(sprites.length + extraFrames + 2)
     const seen = new Set<string>()
     const boxes: Array<{ x: number; y: number; w: number; h: number; id: string; src: string }> = []
@@ -94,7 +102,9 @@ describe('tutorial card art', () => {
         ? TUTORIAL_ANIM_ATLAS
         : c.src === TUTORIAL_ANIM_CARD2_ATLAS.src
           ? TUTORIAL_ANIM_CARD2_ATLAS
-          : TUTORIAL_ATLAS
+          : c.src === TUTORIAL_ANIM_CARD3_ATLAS.src
+            ? TUTORIAL_ANIM_CARD3_ATLAS
+            : TUTORIAL_ATLAS
       const r = atlasRect(c.uvs, atlas.w, atlas.h)
       expect({ id: c.id, ...r }).toEqual({ id: c.id, x: r.x, y: r.y, w: c.w, h: c.h })
       expect(r.x).toBeGreaterThanOrEqual(0)
@@ -109,6 +119,7 @@ describe('tutorial card art', () => {
     expect(seen.has(TUTORIAL_NAV.chevronRight.id)).toBe(true)
     for (const frame of CARD1_ANIM.frames) expect(seen.has(frame.id)).toBe(true)
     for (const frame of [...CARD2_ANIM.eFrames, ...CARD2_ANIM.fFrames, CARD2_ANIM.banana, CARD2_ANIM.boomerang, CARD2_ANIM.boomerangStreak]) expect(seen.has(frame.id)).toBe(true)
+    for (const frame of CARD3_ANIM.frames) expect(seen.has(frame.id)).toBe(true)
     for (let i = 0; i < boxes.length; i++) {
       for (let j = i + 1; j < boxes.length; j++) {
         const a = boxes[i], b = boxes[j]
@@ -161,7 +172,7 @@ describe('tutorial card art', () => {
     expect(warm.every((s) => s.uvs.length === 8)).toBe(true)
     expect(TUTORIAL_ATLAS.src).toContain('atlas-ui-v9.png')
     expect(TUTORIAL_ANIM_ATLAS.src).toContain('atlas-anim-v9.png')
-    expect(TUTORIAL_ANIM_CARD2_ATLAS.src).toContain('atlas-anim-card2-v10.png')
+    expect(TUTORIAL_ANIM_CARD2_ATLAS.src).toContain('atlas-anim-card2-v11.png')
   })
 
   it('loops a 3-frame card 2 throw and banana animation with fixed E/F keys', () => {
@@ -240,6 +251,35 @@ describe('tutorial card art', () => {
     expect(howto).toContain('faceSlots')
     expect(howto).not.toContain("renderFace(page, 'in')")
     expect(howto).not.toContain("renderFace(cardSlideFrom, 'out')")
+  })
+
+  it('loops a 3-frame card 3 podium animation with coins and credit together', () => {
+    expect(CARD3_ANIM.frames).toHaveLength(3)
+    expect(CARD3_ANIM.frameMs).toHaveLength(3)
+    expect(CARD3_ANIM.w).toBe(496)
+    expect(CARD3_ANIM.h).toBe(172)
+    expect(CARD3_ANIM.frameMs[0]).toBe(400)
+    expect(CARD3_ANIM.frameMs[2]).toBeGreaterThan(CARD3_ANIM.frameMs[0])
+    expect(CARD3_ANIM.frames.every((f) => f.w === CARD3_ANIM.w && f.h === CARD3_ANIM.h)).toBe(true)
+    expect(CARD3_ANIM.frames.every((f) => f.src === TUTORIAL_ANIM_CARD3_ATLAS.src)).toBe(true)
+    expect(CARD3_ANIM.frames.every((f) => f.src === TUTORIAL_ANIM_CARD2_ATLAS.src)).toBe(true)
+    expect(TUTORIAL_ANIM_CARD3_ATLAS.src).toBe(TUTORIAL_ANIM_CARD2_ATLAS.src)
+    expect(card3AnimIndex(0)).toBe(0)
+    expect(card3AnimIndex(CARD3_ANIM.frameMs[0] - 1)).toBe(0)
+    expect(card3AnimIndex(CARD3_ANIM.frameMs[0])).toBe(1)
+    expect(card3AnimIndex(CARD3_ANIM.frameMs[0] + CARD3_ANIM.frameMs[1])).toBe(2)
+    expect(card3AnimIndex(card3AnimPeriodMs())).toBe(0)
+    expect(CARD3_FALLBACK).toEqual(CARD3_ANIM.frames[0])
+    expect(card3RowsAt(0)[0].items[0]).toEqual(CARD3_FALLBACK)
+    expect(card3RowsAt(CARD1_ANIM_WARMUP_MS - 1)[0].items[0]).toEqual(CARD3_FALLBACK)
+    expect(card3RowsAt(CARD1_ANIM_WARMUP_MS)[0].items[0]).toEqual(CARD3_ANIM.frames[0])
+    expect(card3RowsAt(CARD1_ANIM_WARMUP_MS + CARD3_ANIM.frameMs[0])[0].items[0]).toEqual(CARD3_ANIM.frames[1])
+    expect(card3RowsAt(CARD1_ANIM_WARMUP_MS + CARD3_ANIM.frameMs[0] + CARD3_ANIM.frameMs[1] + 10)[0].items[0]).toEqual(CARD3_ANIM.frames[2])
+    expect(TUTORIAL_CARDS[2].rows[0].items[0]).toEqual(CARD3_FALLBACK)
+    const howto = fs.readFileSync(path.join(ROOT, 'src/ui/screens/HowToPlay.tsx'), 'utf8')
+    expect(howto).toContain('card3RowsAt(nowMs - card3AnimStartedAt)')
+    expect(howto).toContain('slidePages.includes(2)')
+    expect(howto).toContain('let card3AnimStartedAt')
   })
 })
 

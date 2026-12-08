@@ -7,7 +7,8 @@
  * together:
  *   - desktop: about 35% of the canvas width (of min(width, height * 21:9), so ultrawide is capped),
  *     and never more than desktopMaxWidthFrac on a small window
- *   - mobile landscape: about 90% of the width
+ *   - mobile landscape: about 90% of the width, capped to the free band between the Explorer's
+ *     emote and jump buttons (opts.maxStripW) so the docked strip never overlaps them
  *   - portrait / squarish windows: the stacked layout at about 90% of the width
  *
  *   wide and stacked (same chrome):
@@ -514,7 +515,19 @@ export function iconGroupScale(card: TutorialCard, areaW: number, areaH: number)
 
 // ─── Metrics ────────────────────────────────────────────────────────────────
 
-export function tutorialMetrics(canvasW: number, canvasH: number, opts: { mobile: boolean }): TutorialMetrics {
+export function tutorialMetrics(
+  canvasW: number,
+  canvasH: number,
+  opts: {
+    mobile: boolean
+    /**
+     * Landscape phone only: the widest the strip may be (canvas px). The help strip is docked
+     * between the Explorer's emote and jump buttons (see shared/mobileLayout.ts), so the scale
+     * is capped to fit that band. Ignored on desktop and in the stacked (portrait) layout.
+     */
+    maxStripW?: number
+  }
+): TutorialMetrics {
   const w = canvasW > 0 ? canvasW : 1920
   const h = canvasH > 0 ? canvasH : 1080
   const mobile = !!opts.mobile
@@ -608,5 +621,8 @@ export function tutorialMetrics(canvasW: number, canvasH: number, opts: { mobile
   else if (w <= 1440) boost = 1
   else if (w < 1600) boost = (1600 - w) / (1600 - 1440)
   m.scale = Math.max(TL.minScale, Math.min(widthCap, fit + (readable - fit) * boost))
+  if (mobile && !stacked && opts.maxStripW !== undefined && opts.maxStripW > 0) {
+    m.scale = Math.max(TL.minScale, Math.min(m.scale, opts.maxStripW / m.stripW))
+  }
   return m
 }

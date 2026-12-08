@@ -18,6 +18,8 @@
  *    their true `place`. Extra tied finishers still get their place everywhere else.
  */
 
+import { ROUND_HISTORY_NAME_MAX, type RoundHistoryEntry } from '../shared/roundHistory'
+
 export const PODIUM_PLACES = 3
 export const STAGE_SLOTS = 3
 
@@ -157,6 +159,32 @@ export function buildWinnersPayload(ranked: readonly RankedScore[], nameOf: (use
     seconds: p.wholeSeconds,
     place: p.place
   }))
+}
+
+// ── In-world "Latest rounds" history ──────────────────────────────────────────
+
+/**
+ * One entry for the Latest tab of the in-world leaderboard, from the SAME ranking as every other
+ * consumer. Holds up to 3 finishers (each with its true shared place); `x` counts further podium
+ * finishers that did not fit (4+ players tied). Returns null when nobody scored — such rounds are
+ * not listed.
+ */
+export function buildRoundHistoryEntry(
+  matchId: string,
+  roundEndMs: number,
+  ranked: readonly RankedScore[],
+  nameOf: (userId: string) => string
+): RoundHistoryEntry | null {
+  const podium = podiumFinishers(ranked)
+  if (podium.length === 0) return null
+  const stage = stageFinishers(ranked)
+  const entry: RoundHistoryEntry = {
+    id: matchId,
+    end: roundEndMs,
+    p: stage.map((f) => [nameOf(f.userId).slice(0, ROUND_HISTORY_NAME_MAX), f.wholeSeconds, f.place])
+  }
+  if (podium.length > stage.length) entry.x = podium.length - stage.length
+  return entry
 }
 
 // ── PostHog payloads ──────────────────────────────────────────────────────────

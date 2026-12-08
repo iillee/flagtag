@@ -5,7 +5,7 @@ import { Vector3 } from '@dcl/sdk/math'
 import { openExternalUrl } from '~system/RestrictedActions'
 
 const TERMINAL_SRC = 'assets/asset-packs/terminal/Terminal_01/Terminal_01.glb'
-const POSTHOG_DASHBOARD_URL = 'https://us.posthog.com/shared/wPXQXDz0K0G24z-o_w-9zlvGcK2Cyg'
+const POSTHOG_DASHBOARD_URL = 'https://us.posthog.com/shared/RJV2I5z7G2Bkom6pf3-OqrVY4WGsFw'
 
 const setupEntities = new Set<number>()
 
@@ -37,7 +37,7 @@ export function terminalSystem() {
     })
 
     pointerEventsSystem.onPointerDown(
-      { entity, opts: { button: InputAction.IA_POINTER, hoverText: 'View Scene Analytics', maxDistance: 5 } },
+      { entity, opts: { button: InputAction.IA_POINTER, hoverText: 'view winner data', maxDistance: 5 } },
       () => {
         AudioSource.createOrReplace(sound, { audioClipUrl: 'assets/sounds/terminal.mp3', playing: true, loop: false, volume: 1, global: false })
         openExternalUrl({ url: POSTHOG_DASHBOARD_URL })

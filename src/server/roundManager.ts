@@ -40,8 +40,9 @@ import { mutateDailyLeaderboardAfterRecovery } from './leaderboardLifecycle'
 import { buildScoreRoundId } from './scoreRoundId'
 import {
   rankRoundScores, firstPlaceFinishers, buildWinnersPayload, buildRoundPlacementProps,
-  buildPlacementEvents, buildTopPlayersProp, buildDiscordWinnerMessage,
+  buildPlacementEvents, buildTopPlayersProp, buildDiscordWinnerMessage, buildRoundHistoryEntry,
 } from './podium'
+import { recordRoundHistory } from './roundHistoryStore'
 
 // Secret comes from the environment only — never hardcode a webhook token (public bundles).
 let ROUND_WINNER_WEBHOOK = ''
@@ -572,6 +573,13 @@ async function handleRoundEnd(endedRoundEndMs: number, nextScoreRoundId: string)
       room.send('upgradesResponse', { upgradesJson: serializeUpgrades(upgrades), wins, lifetimeHoldTime: holdTime }, { to: [p.userId] })
     } catch (err) { console.error('[Server] Round-end stats send failed for', p.userId.slice(0, 8), err) }
   }))
+
+  // ── 7c. Latest-rounds board: remember this podium (skips rounds nobody scored in) ──
+  try {
+    const historyEntry = buildRoundHistoryEntry(matchId, endedRoundEndMs, ranked, nameOf)
+    // Not awaited: a slow Storage write must never delay the Discord / PostHog steps below.
+    if (historyEntry) recordRoundHistory(historyEntry).catch(err => console.error('[Server] ❌ Recent rounds update failed:', err))
+  } catch (err) { console.error('[Server] ❌ Recent rounds update failed:', err) }
 
   // ── 8. Discord webhook: announce round winner(s) (everyone sharing 1st place) ──
   {
